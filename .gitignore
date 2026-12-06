@@ -1,0 +1,10 @@
+.env
+.venv/
+data/raw/
+__pycache__/
+*.pyc
+.env.*
+!.env.example
+.dev.vars
+.wrangler/
+node_modules/

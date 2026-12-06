@@ -1,0 +1,3 @@
+[20:57:18] workers 7; today's timetable needs 51 buses (686.1 veh-h); budget 51
+[20:57:57] today's timetable: on time 30298.25/47227
+[20:57:58] iter 1: 20 probes x 4 seeds

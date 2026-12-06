@@ -1,0 +1,71 @@
+{
+  "taken": "2026-12-06T00:13:18.885Z",
+  "browser": "chrome.exe",
+  "viewport": "1600x1000",
+  "base": "http://localhost:8765/ops/",
+  "shots": [],
+  "perf": [
+    {
+      "id": "overview_1x",
+      "url": "index.html?day=class&t=8:30&speed=1&stats=1",
+      "fps": 63,
+      "workMs": 9.5,
+      "drawCalls": 147,
+      "kSegments": 35,
+      "qualityStep": 0,
+      "raw": "63 fps, 9.5 ms of work per frame, 147 draw calls, 35k line segments, quality step 0"
+    },
+    {
+      "id": "follow_LX5_quarter",
+      "url": "index.html?day=class&t=8:40&speed=0.25&bus=LX-5&cam=follow&stats=1",
+      "fps": 67,
+      "workMs": 8.1,
+      "drawCalls": 35,
+      "kSegments": 3,
+      "qualityStep": 0,
+      "raw": "67 fps, 8.1 ms of work per frame, 35 draw calls, 3k line segments, quality step 0"
+    },
+    {
+      "id": "street_A1_tenth",
+      "url": "index.html?day=class&t=12:00&speed=0.1&bus=A-1&cam=street&stats=1",
+      "fps": 70,
+      "workMs": 8.5,
+      "drawCalls": 23,
+      "kSegments": 1,
+      "qualityStep": 0,
+      "raw": "70 fps, 8.5 ms of work per frame, 23 draw calls, 1k line segments, quality step 0"
+    },
+    {
+      "id": "overview_1x_full",
+      "url": "index.html?day=class&t=8:30&speed=1&stats=1&adaptive=0",
+      "fps": 67,
+      "workMs": 7.2,
+      "drawCalls": 146,
+      "kSegments": 35,
+      "qualityStep": 0,
+      "raw": "67 fps, 7.2 ms of work per frame, 146 draw calls, 35k line segments, quality step 0"
+    },
+    {
+      "id": "follow_LX5_quarter_full",
+      "url": "index.html?day=class&t=8:40&speed=0.25&bus=LX-5&cam=follow&stats=1&adaptive=0",
+      "fps": 68,
+      "workMs": 8.6,
+      "drawCalls": 57,
+      "kSegments": 3,
+      "qualityStep": 0,
+      "raw": "68 fps, 8.6 ms of work per frame, 57 draw calls, 3k line segments, quality step 0"
+    },
+    {
+      "id": "street_A1_tenth_full",
+      "url": "index.html?day=class&t=12:00&speed=0.1&bus=A-1&cam=street&stats=1&adaptive=0",
+      "fps": 71,
+      "workMs": 8.3,
+      "drawCalls": 26,
+      "kSegments": 3,
+      "qualityStep": 0,
+      "raw": "71 fps, 8.3 ms of work per frame, 26 draw calls, 3k line segments, quality step 0"
+    }
+  ],
+  "errors": [],
+  "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+}

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Wednesday on the New Brunswick buses</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="story.css?v=20261205j">
+</head>
+<body>
+
+<nav class="tabs" aria-label="Sections">
+  <a class="brand" href="#day">RU buses<span>, one simulated Wednesday</span></a>
+  <div class="tablist" role="tablist">
+    <a role="tab" href="#day" id="tab-day" aria-controls="view-day">The day</a>
+    <a role="tab" href="#schedule" id="tab-schedule" aria-controls="view-schedule">The schedule</a>
+    <a role="tab" href="#finals" id="tab-finals" aria-controls="view-finals">Finals week</a>
+    <a role="tab" href="#model" id="tab-model" aria-controls="view-model">How it works</a>
+  </div>
+</nav>
+
+<div class="view" id="view-day" role="tabpanel" aria-labelledby="tab-day">
+<header class="hero" id="top">
+  <div class="hero-text">
+    <h1>One Wednesday on the New Brunswick buses</h1>
+    <p class="lede">Each dot is a bus on one of the 10 weekday campus routes, darker when fuller. Orange rings are students a bus has just left behind. The day is rebuilt from the Fall 2026 timetable and the real class schedule.</p>
+    <div class="clock" aria-live="off"><span id="clock">6:00</span><span id="ampm">am</span></div>
+    <dl class="tally">
+      <div><dt>reached class on time</dt><dd id="nOn">0</dd></div>
+      <div class="late"><dt>arrived late</dt><dd id="nLate">0</dd></div>
+    </dl>
+    <p class="source" id="replaySource">Showing: today's timetable</p>
+  </div>
+  <div class="map-wrap">
+    <canvas id="map" aria-label="Animated map of buses and waiting students"></canvas>
+    <div class="tip" id="mapTip" hidden></div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="dot-empty"></i>empty bus</span>
+      <span><i class="dot-full"></i>full bus</span>
+      <span><i class="ring"></i>left waiting</span>
+    </div>
+  </div>
+  <div class="player">
+    <button id="play" class="btn" aria-label="Play">Play</button>
+    <div class="speed" role="group" aria-label="Playback speed">
+      <button class="chip" data-speed="0.1" aria-pressed="false" aria-label="0.1× speed" title="About 1 simulated minute per second">0.1×</button>
+      <button class="chip" data-speed="0.25" aria-pressed="false" aria-label="¼× speed" title="About 3 simulated minutes per second">¼×</button>
+      <button class="chip" data-speed="1" aria-pressed="true" aria-label="1× speed" title="About 11 simulated minutes per second">1×</button>
+      <button class="chip" data-speed="4" aria-pressed="false" aria-label="4× speed" title="About 45 simulated minutes per second">4×</button>
+    </div>
+    <a class="btn" id="open3d" href="ops/index.html">Open 3D view</a>
+    <div class="scrub">
+      <svg id="scrub" role="slider" tabindex="0" aria-label="Time of day" aria-valuemin="6" aria-valuemax="24"></svg>
+      <div class="tip" id="scrubTip" hidden></div>
+      <p class="scrub-key"><span class="k-on">above the line: arrivals on time</span> <span class="k-late">below: late</span>, every 5 minutes</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="chapter" id="waves">
+    <div class="prose">
+      <h2>The day comes in waves</h2>
+      <p id="wavesText"></p>
+    </div>
+    <figure><svg id="chartWaves" class="chart"></svg><figcaption>Bus boardings each hour, today's timetable</figcaption></figure>
+  </section>
+
+  <section class="chapter" id="breaks">
+    <div class="prose">
+      <h2>Where the line breaks</h2>
+      <p id="breaksText"></p>
+    </div>
+    <figure><svg id="chartBreaks" class="chart"></svg><figcaption>Times a student was left at the stop by a full bus, worst stop-hours</figcaption></figure>
+  </section>
+
+  <section class="chapter" id="made">
+    <div class="prose">
+      <h2>What the lateness is made of</h2>
+      <p id="madeText"></p>
+    </div>
+    <figure><svg id="chartMade" class="chart"></svg><figcaption>Average minutes late, for students who arrive late</figcaption></figure>
+    <figure class="wide"><svg id="chartSeg" class="chart"></svg><figcaption>Share of class trips that arrive late, by kind of trip</figcaption></figure>
+  </section>
+
+  <section class="chapter" id="fixes">
+    <div class="prose">
+      <h2>Fixes, and what they cost</h2>
+      <p id="fixesText"></p>
+    </div>
+    <figure class="wide"><svg id="chartFixes" class="chart"></svg><div class="tip" id="fixTip" hidden></div><figcaption>Each dot is one change to the network or its rules. Further right costs more bus-hours a day; higher gets more students to class on time.</figcaption></figure>
+  </section>
+
+  <section class="lab" id="lab">
+    <div class="prose">
+      <h2>Try your own fix</h2>
+      <p>Change the network or its rules and rerun the whole day. A run takes 20 seconds to a minute, depending on your computer.</p>
+    </div>
+    <form id="labForm" class="lab-grid">
+      <fieldset>
+        <legend>Start from</legend>
+        <select id="preset"></select>
+      </fieldset>
+      <fieldset>
+        <legend>Buses</legend>
+        <label>Room on each bus <output id="capOut">70</output>
+          <input type="range" id="cap" min="40" max="110" step="5" value="70"></label>
+        <label class="check"><input type="checkbox" id="allDoor"> Board through both doors</label>
+        <label>When drivers wait
+          <select id="rule">
+            <option value="preset">As in the starting point</option>
+            <option value="schedule">Wait for the timetable at timepoints</option>
+            <option value="headway">Wait to keep buses evenly spaced</option>
+            <option value="none">Never wait</option>
+          </select></label>
+      </fieldset>
+      <fieldset class="freq">
+        <legend>How often each route runs</legend>
+        <div id="freqRows"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Students</legend>
+        <label>Extra minutes between classes <output id="passOut">0</output>
+          <input type="range" id="pass" min="0" max="15" step="5" value="0"></label>
+        <label>Classes attended <output id="attOut">100%</output>
+          <input type="range" id="att" min="60" max="100" step="5" value="100"></label>
+      </fieldset>
+      <div class="lab-actions">
+        <button type="submit" class="btn primary" id="runBtn">Run this day</button>
+        <button type="button" class="btn" id="resetBtn">Reset</button>
+        <span class="status" id="labStatus" role="status"></span>
+      </div>
+    </form>
+    <div id="labResult" class="lab-result" hidden>
+      <h3>Your day compared with today's timetable</h3>
+      <div class="deltas" id="deltas"></div>
+      <button class="btn" id="replayBtn">Replay your day on the map</button>
+    </div>
+  </section>
+
+  <footer class="notes">
+    <h2>How this was made</h2>
+    <p>The buses follow every weekday trip in the TripShot timetable for 9 December 2026. Students are synthetic but built from real data. Each belongs to a school in proportion to Rutgers' Fall 2023 headcounts, has a major and a class year, and takes real Fall 2026 sections from the Schedule of Classes. Their sections fit their major, year and section restrictions, and WebReg's rule of 30–40 minutes between classes on different campuses. They live in a real residence hall (more often on the campus where their classes are), an off-campus block or a commuter lot. Students attend 80% of their classes, and another 10% of riders are people not going to class: dining, library, faculty and staff. Buses fill up at 70 riders, slow down as people board, and vary in running time. The assumptions are listed in the README.</p>
+    <p><a href="runner.html">Plain runner with every scenario and table</a></p>
+  </footer>
+</main>
+</div>
+
+<div class="view" id="view-schedule" role="tabpanel" aria-labelledby="tab-schedule" hidden>
+  <div class="page">
+    <header class="page-head">
+      <p class="kicker">The schedule</p>
+      <h1>The timetable the simulation tests</h1>
+      <p class="lede">Every weekday trip in the TripShot timetable for Wednesday 9 December 2026, with the day's classes from the Fall 2026 Schedule of Classes. These are the inputs the simulation starts from, before any student boards a bus.</p>
+      <dl class="kpis" id="schedKpis"></dl>
+    </header>
+
+    <section class="block" id="sched-map">
+      <div class="prose">
+        <h2>Ten routes, four campuses</h2>
+        <p id="netText"></p>
+        <div class="route-pick" id="routePick" role="group" aria-label="Choose a route"></div>
+      </div>
+      <figure class="netfig"><svg id="netMap" class="chart" role="img" aria-label="Map of stops and routes"></svg><div class="tip" id="netTip" hidden></div></figure>
+      <div class="route-card wide" id="routeCard" aria-live="polite"></div>
+    </section>
+
+    <section class="block" id="sched-hours">
+      <div class="prose">
+        <h2>How often each route runs</h2>
+        <p id="hoursText"></p>
+      </div>
+      <figure class="wide"><svg id="heat" class="chart"></svg><div class="tip" id="heatTip" hidden></div><figcaption>Trips leaving each hour, by route. Darker means more often. Hover a cell for the count.</figcaption></figure>
+    </section>
+
+    <section class="block" id="sched-bells">
+      <div class="prose">
+        <h2>Classes start on a bell; buses run all day</h2>
+        <p id="bellsText"></p>
+      </div>
+      <figure class="wide"><svg id="bells" class="chart"></svg><div class="tip" id="bellsTip" hidden></div><figcaption>Top: simulated students whose class starts in each 10 minutes (real sections). Bottom: buses on the road, from the timetable. Hover for numbers.</figcaption></figure>
+    </section>
+
+    <section class="block" id="sched-campus">
+      <div class="prose">
+        <h2>Where today's classes meet</h2>
+        <p id="campusText"></p>
+      </div>
+      <figure><svg id="campusBars" class="chart"></svg><figcaption>Student class visits today, by campus: one student at one class counts once</figcaption></figure>
+    </section>
+
+    <section class="block" id="sched-table">
+      <div class="prose">
+        <h2>Every route in one table</h2>
+        <p>Timetable columns come straight from the GTFS. The last three come from the simulated day, so they depend on the model. Click a heading to sort.</p>
+      </div>
+      <div class="table-wrap wide"><table class="data" id="routeTable"></table></div>
+    </section>
+
+    <footer class="notes"><h2>Sources</h2><ul id="srcList" class="src"></ul></footer>
+  </div>
+</div>
+
+<div class="view" id="view-finals" role="tabpanel" aria-labelledby="tab-finals" hidden>
+  <div class="page">
+    <header class="page-head">
+      <p class="kicker">Finals week · draft</p>
+      <h1>An exam day, simulated, then checked against the real buses</h1>
+      <p class="lede" id="finLede"></p>
+      <dl class="kpis" id="finKpis"></dl>
+    </header>
+
+    <section class="block" id="fin-bells">
+      <div class="prose">
+        <h2>Same buses, a different crowd</h2>
+        <p id="finBellsText"></p>
+      </div>
+      <figure class="wide"><svg id="finBells" class="chart"></svg><div class="tip" id="finBellsTip" hidden></div><figcaption>Simulated students due at a class (Wednesday 9 Dec) or an exam (Tuesday 15 Dec), per 10 minutes</figcaption></figure>
+    </section>
+
+    <section class="block" id="fin-day">
+      <div class="prose">
+        <h2>The simulated exam day</h2>
+        <p id="finDayText"></p>
+        <div class="actions"><button class="btn primary" id="finReplay" type="button">Replay the exam day on the map</button> <a class="btn" href="ops/index.html?day=finals&amp;t=7:30">Replay it in 3D</a></div>
+      </div>
+      <figure><svg id="finHours" class="chart"></svg><div class="tip" id="finHoursTip" hidden></div><figcaption>Bus boardings each hour, simulated</figcaption></figure>
+      <div class="table-wrap wide"><table class="data" id="finTable"></table></div>
+    </section>
+
+    <section class="block" id="fin-real">
+      <div class="prose">
+        <h2>The real buses against the simulation</h2>
+        <p id="finRealText"></p>
+        <div class="route-pick" id="finDayPick" role="group" aria-label="Choose a logged day"></div>
+      </div>
+      <div class="status-card" id="finStatus"></div>
+      <figure class="wide"><svg id="finSpread" class="chart"></svg><div class="tip" id="finSpreadTip" hidden></div><figcaption id="finSpreadCap">How uneven the gaps between buses are at each route's busiest stop, 10 am to 4 pm. 0 = perfectly even. The timetable's own unevenness is the starting point.</figcaption></figure>
+      <figure class="wide"><svg id="finRoad" class="chart"></svg><figcaption>Buses on the road every 10 minutes</figcaption></figure>
+      <figure class="wide" id="finAdhFig"><svg id="finAdh" class="chart"></svg><figcaption>Real buses: minutes early (−) or late (+) against the timetable, every stop arrival that day</figcaption></figure>
+      <div class="table-wrap wide"><table class="data" id="finCmpTable"></table></div>
+    </section>
+
+    <section class="block" id="fin-method">
+      <div class="prose">
+        <h2>How the exam day is built</h2>
+        <p>The same 46,934 simulated students as the class day, with the same sections. Each section's exam date and time come from the Schedule of Classes ("finalExam"). On 15 December a student travels to each of their exams that day instead of to classes.</p>
+      </div>
+      <div class="table-wrap wide"><table class="data" id="finAssume"></table></div>
+      <footer class="notes"><h3>Updating the real-bus comparison</h3>
+        <p>The logger in Cloudflare saves positions all day. To pull new days and remeasure, run from the project folder:</p>
+        <pre class="cmd">.venv\Scripts\python srcetch_rt_logs.py 2026-12-07 2026-12-22
+.venv\Scripts\python src\compare_rt.py</pre>
+        <p>Then reload this page.</p>
+      </footer>
+    </section>
+  </div>
+</div>
+
+<div class="view" id="view-model" role="tabpanel" aria-labelledby="tab-model" hidden>
+  <div class="page">
+    <header class="page-head">
+      <p class="kicker">How it works</p>
+      <h1>How the simulation decides who is late</h1>
+      <p class="lede">The simulation plays out one weekday, second by second, for every bus and every student. Each piece below is a small working version of one part of it. Change the settings and watch what happens.</p>
+      <ol class="pipeline" id="pipeline"></ol>
+    </header>
+
+    <section class="mini" id="m-day">
+      <div class="prose">
+        <p class="step">Step 1 · Students</p>
+        <h2>Building a student's day</h2>
+        <p>Each simulated student gets a school, a major and a class year, then picks real Fall 2026 sections that fit them. WebReg will not let a student book two classes on different campuses too close together. The simulation uses the same rule. Try it.</p>
+      </div>
+      <div class="sim-card" id="ruleSim"></div>
+    </section>
+
+    <section class="mini" id="m-trip">
+      <div class="prose">
+        <p class="step">Step 2 · One trip</p>
+        <h2>On time or late, one trip at a time</h2>
+        <p>Before every class a student compares walking with taking the bus and picks the faster. They plan to arrive 5 minutes early. A trip is <b>late</b> if they reach the classroom after the class starts. Nothing else counts. Below, 200 students make the same trip; each gets a different wait and a different ride.</p>
+      </div>
+      <div class="sim-card" id="tripSim"></div>
+    </section>
+
+    <section class="mini" id="m-stop">
+      <div class="prose">
+        <p class="step">Step 3 · The stop</p>
+        <h2>When the bus is already full</h2>
+        <p>Students queue at the stop and board the first bus on a route that gets them there, if there is room. A bus holds 70. When it fills, the rest are left behind and wait for the next one. After 25 minutes, they give up and walk.</p>
+      </div>
+      <div class="sim-card" id="stopSim"></div>
+    </section>
+
+    <section class="mini" id="m-dwell">
+      <div class="prose">
+        <p class="step">Step 4 · Boarding</p>
+        <h2>Every rider adds seconds</h2>
+        <p>A bus stays at a stop while doors open and close and people get on and off. The times come from the Transit Capacity and Quality of Service Manual. A crowded stop can hold a bus for minutes.</p>
+      </div>
+      <div class="sim-card" id="dwellSim"></div>
+    </section>
+
+    <section class="mini" id="m-bunch">
+      <div class="prose">
+        <p class="step">Step 5 · The route</p>
+        <h2>Why buses arrive in bunches</h2>
+        <p>A bus that falls behind finds more people waiting, so it stops longer and falls further behind. The bus after it finds fewer people and catches up. Drivers can wait at set stops to keep the spacing. Delay one bus and watch the loop with each rule.</p>
+      </div>
+      <div class="sim-card" id="bunchSim"></div>
+    </section>
+
+    <section class="mini" id="m-assume">
+      <div class="prose">
+        <p class="step">What's measured and what's assumed</p>
+        <h2>The numbers behind the model</h2>
+        <p>Each setting is either taken from a source or marked as an assumption. The real bus positions now being logged will replace the running-time assumptions.</p>
+      </div>
+      <div class="table-wrap wide"><table class="data" id="paramTable"></table></div>
+    </section>
+  </div>
+</div>
+
+<script src="data/story_data.js?v=20261205j"></script>
+<script src="data/schedule_data.js?v=20261205j"></script>
+<script src="data/finals_data.js?v=20261205j"></script>
+<script src="data/compare_data.js?v=20261205j"></script>
+<script src="story.js?v=20261205m"></script>
+<script src="tabs.js?v=20261205j"></script>
+<script src="schedule.js?v=20261205j"></script>
+<script src="model.js?v=20261205j"></script>
+<script src="finals.js?v=20261205j"></script>
+</body>
+</html>

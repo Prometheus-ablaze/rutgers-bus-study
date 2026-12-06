@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bus lab</title>
+<style>
+  :root { --bg:#000; --ink:#b8ffc9; --accent:#00d43a; --line:#13722c; --text:#3dff7a; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font:14px/1.35 "IBM Plex Sans Condensed","Arial Narrow",sans-serif; overflow:hidden; }
+  canvas { display:block; position:fixed; inset:0; }
+  #panel { position:fixed; top:12px; left:12px; width:250px; padding:12px 14px; box-sizing:border-box;
+    background:color-mix(in srgb, var(--bg) 82%, transparent); border:1px solid var(--line); }
+  #panel h1 { font-size:16px; font-weight:600; margin:0 0 8px; color:var(--text); }
+  label { display:block; margin:8px 0 2px; }
+  .row { display:flex; align-items:center; gap:8px; }
+  .row output { min-width:2.2em; text-align:right; font-variant-numeric:tabular-nums; color:var(--text); }
+  input[type=range] { flex:1; accent-color:var(--accent); }
+  select, input[type=text], button { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); padding:3px 6px; }
+  select, input[type=text] { width:100%; box-sizing:border-box; }
+  select option { background:#111; color:#eee; }
+  button { cursor:pointer; margin:2px 4px 2px 0; }
+  button:hover, button:focus-visible { border-color:var(--accent); outline:none; }
+  .check { display:flex; align-items:center; gap:6px; margin-top:10px; }
+  #status { margin-top:10px; color:var(--text); font-variant-numeric:tabular-nums; }
+  #err { position:fixed; bottom:12px; left:12px; right:12px; color:#ff8a8a; }
+</style>
+<script src="palette.js"></script>
+<script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.js","three/addons/":"../vendor/three/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="panel">
+  <h1>Bus lab</h1>
+  <label for="load">Riders on the bus</label>
+  <div class="row"><input id="load" type="range" min="0" max="70" step="1"><output id="loadV"></output></div>
+  <label for="wait">Waiting at the stop</label>
+  <div class="row"><input id="wait" type="range" min="0" max="60" step="1"><output id="waitV"></output></div>
+  <label for="lod">Detail level</label>
+  <select id="lod"><option value="0">0 Full</option><option value="1">1 Box</option><option value="2">2 Mark</option></select>
+  <label for="scheme">Colour scheme</label>
+  <select id="scheme"></select>
+  <label for="route">Route sign</label>
+  <input id="route" type="text" maxlength="8" autocomplete="off" spellcheck="false">
+  <div class="check"><input id="drive" type="checkbox"><label for="drive" style="margin:0">Drive (turn the wheels)</label></div>
+  <label>Camera</label>
+  <div id="cams">
+    <button data-cam="34front">Three-quarter front</button><button data-cam="side">Side</button><button data-cam="top">Top</button><button data-cam="driver">Driver close-up</button>
+  </div>
+  <div id="status"></div>
+</div>
+<div id="err"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { buildBus, buildPerson, buildStop, signText, signDotSegments, SIT_RISE } from './models.js';
+
+const $ = (id) => document.getElementById(id);
+const PAL = window.OPS_PALETTE;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- state mirrored to the URL ----
+const DEF = { load: 35, wait: 12, lod: 0, scheme: PAL.defaultScheme, route: 'LX', cam: '34front', drive: 0 };
+const state = { ...DEF };
+(function readUrl() {
+  const q = new URLSearchParams(location.search);
+  const num = (k, lo, hi) => { if (q.has(k) && q.get(k) !== '' && !isNaN(+q.get(k))) state[k] = Math.min(hi, Math.max(lo, Math.round(+q.get(k)))); };
+  num('load', 0, 70); num('wait', 0, 60); num('lod', 0, 2); num('drive', 0, 1);
+  if (q.has('scheme') && PAL.schemes[q.get('scheme')]) state.scheme = q.get('scheme');
+  if (q.has('route')) state.route = q.get('route').toUpperCase().slice(0, 8);
+  if (q.has('cam')) state.cam = q.get('cam');
+})();
+function writeUrl() {
+  const q = new URLSearchParams();
+  for (const k of ['load', 'wait', 'lod', 'scheme', 'route', 'cam', 'drive']) q.set(k, state[k]);
+  history.replaceState(null, '', '?' + q.toString());
+}
+
+// ---- data ----
+let spec, look;
+try {
+  [spec, look] = await Promise.all([fetch('bus_spec.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('look.json', { cache: 'no-cache' }).then((r) => r.json())]);
+} catch (e) { $('err').textContent = 'Could not load bus_spec.json or look.json: ' + e.message; throw e; }
+
+// ---- renderer, bloom ----
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotateSpeed = 60 / look.inspect.secondsPerTurn;
+let resumeTimer = 0;
+controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(resumeTimer); });
+controls.addEventListener('end', () => { if (!reduced) resumeTimer = setTimeout(() => { controls.autoRotate = true; }, look.inspect.resumeAfterDragMs); });
+controls.autoRotate = !reduced;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), look.bloom.strength, look.bloom.radius, look.bloom.threshold);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// ---- camera presets (world coordinates; the bus is centred on x = 0) ----
+const HALF = spec.body.length / 2;
+const CAMS = {
+  '34front': { pos: [-HALF - 7, 5, 9], target: [-1.5, 1.2, 0.3] },
+  side: { pos: [-1.5, 2.2, -17], target: [-1.5, 1.4, 0] },
+  top: { pos: [-1.5, 24, 0.01], target: [-1.5, 0, 0] },
+  driver: { pos: [-HALF + 4.2, 1.9, -5.0], target: [-HALF + 0.9, 1.2, -0.7] },
+};
+function setCam(name) {
+  const c = CAMS[name] || CAMS['34front'];
+  state.cam = CAMS[name] ? name : '34front';
+  camera.position.set(...c.pos); controls.target.set(...c.target); controls.update();
+  writeUrl();
+}
+
+// ---- scene content ----
+const world = new THREE.Group();
+scene.add(world);
+const lineMats = new Set();
+let wheelSpinners = [];
+const dpr = () => renderer.getPixelRatio();
+
+// Draw segments as fat lines. kind 'lit' = halo + core; 'dim' = a single brick line.
+function addLines(parent, segs, kind, scheme, hot) {
+  if (!segs.length) return null;
+  const g = new THREE.Group();
+  const geom = new LineSegmentsGeometry().setPositions(new Float32Array(segs));
+  const mk = (color, width, opacity) => {
+    const m = new LineMaterial({ color: new THREE.Color(color), linewidth: width * dpr(), transparent: true, opacity, depthWrite: false });
+    m.userData.cssWidth = width;
+    lineMats.add(m); return new LineSegments2(geom, m);
+  };
+  if (kind === 'dim') g.add(mk(scheme.brick, look.lines.coreWidth, 0.9));
+  else {
+    g.add(mk(hot ? scheme.hot : scheme.signal, look.lines.haloWidth, look.lines.haloOpacity));
+    g.add(mk(hot ? scheme.hot : scheme.paper, look.lines.coreWidth, 1));
+  }
+  parent.add(g);
+  return g;
+}
+function disposeWorld() {
+  world.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { o.material.dispose(); lineMats.delete(o.material); } });
+  world.clear();
+}
+const translate = (segs, p, yaw = 0) => {
+  const c = Math.cos(yaw), s = Math.sin(yaw), out = new Array(segs.length);
+  for (let i = 0; i < segs.length; i += 3) {
+    out[i] = segs[i] * c + segs[i + 2] * s + p[0]; out[i + 1] = segs[i + 1] + p[1]; out[i + 2] = -segs[i] * s + segs[i + 2] * c + p[2];
+  }
+  return out;
+};
+const dotCross = (p, size) => [p[0] - size / 2, p[1], p[2], p[0] + size / 2, p[1], p[2], p[0], p[1] - size / 2, p[2], p[0], p[1] + size / 2, p[2]];
+
+function rebuild() {
+  disposeWorld();
+  wheelSpinners = [];
+  const scheme = PAL.schemes[state.scheme];
+  const full = state.load >= spec.capacity.total;
+  const bus = buildBus(spec, state.lod);
+  const busG = new THREE.Group();
+  busG.position.set(-HALF, 0, 0);
+  world.add(busG);
+  const lit = (segs, hot = full) => addLines(busG, segs, 'lit', scheme, hot);
+  const P = bus.parts;
+  lit(P.body); lit(P.windows); lit(P.doors); lit(P.wheels); lit(P.driver); lit(P.sign);
+  addLines(busG, P.seats, 'dim', scheme);
+
+  // spokes: one group per wheel, spun about the wheel centre
+  if (P.spokes.length) {
+    const per = P.spokes.length / bus.wheelCentres.length;
+    bus.wheelCentres.forEach((c, i) => {
+      const rel = P.spokes.slice(i * per, (i + 1) * per);
+      for (let k = 0; k < rel.length; k += 3) { rel[k] -= c[0]; rel[k + 1] -= c[1]; }
+      const g = addLines(busG, rel, 'dim', scheme);
+      g.position.set(c[0], c[1], 0); // z is baked into the segments
+      wheelSpinners.push(g);
+    });
+  }
+
+  // sign dots: lit ones as lit lines, the rest dim
+  if (state.lod === 0) {
+    const st = signText(state.route, spec.sign.dotsWide, spec.sign.dotsHigh);
+    const off = [];
+    bus.signDots.forEach((_, i) => { if (!st.lit.has(i)) off.push(i); });
+    lit(signDotSegments(bus.signDots, spec.sign.dot, [...st.lit]));
+    addLines(busG, signDotSegments(bus.signDots, spec.sign.dot, off), 'dim', scheme);
+  }
+
+  // riders: seats front to back, then standing; full figures at lod 0, dots at lod 1, none at lod 2
+  if (state.lod < 2) {
+    const riders = [];
+    for (let i = 0; i < state.load; i++) {
+      if (i < bus.seatAnchors.length) {
+        const a = bus.seatAnchors[i];
+        const pos = [a[0], a[1] - SIT_RISE, a[2]];
+        riders.push(...(state.lod === 0 ? translate(buildPerson('sit', -1), pos) : dotCross(a, look.riders.dotSize * 3)));
+      } else {
+        const a = bus.standAnchors[i - bus.seatAnchors.length];
+        if (!a) break;
+        riders.push(...(state.lod === 0 ? translate(buildPerson('stand', -1), a) : dotCross([a[0], a[1] + 0.9, a[2]], look.riders.dotSize * 3)));
+      }
+    }
+    lit(riders);
+  }
+
+  // bus stop beside the front door, on the curb (+z) side; rotated so its +z (road) faces the bus
+  const stop = buildStop();
+  const stopG = new THREE.Group();
+  stopG.position.set(-1.0, 0, 1.75);
+  stopG.rotation.y = Math.PI;
+  world.add(stopG);
+  for (const k of ['shelter', 'sign', 'bench', 'curb']) addLines(stopG, stop.parts[k], 'lit', scheme, false);
+  const people = [];
+  for (let i = 0; i < state.wait; i++) {
+    const q = stop.queueAnchors[i];
+    if (!q) break;
+    people.push(...translate(buildPerson('stand'), q, -Math.PI / 2)); // face the road (+z)
+  }
+  addLines(stopG, people, 'lit', scheme, false);
+
+  // ground grid, faint
+  const grid = [];
+  for (let x = -24; x <= 24; x += 2) grid.push(x, 0, -9, x, 0, 9);
+  for (let z = -8; z <= 8; z += 2) grid.push(-24, 0, z, 24, 0, z);
+  addLines(world, grid, 'dim', { ...scheme, brick: scheme.ember });
+
+  // background, bloom, page colours
+  renderer.setClearColor(new THREE.Color(scheme.bg));
+  bloom.enabled = scheme.bloom !== false;
+  const root = document.documentElement.style;
+  root.setProperty('--bg', scheme.bg); root.setProperty('--ink', scheme.paper); root.setProperty('--accent', scheme.signal);
+  root.setProperty('--line', scheme.brick); root.setProperty('--text', scheme.signalText);
+  $('status').textContent = `${Math.min(state.load, 40)} seated, ${Math.max(0, state.load - 40)} standing` + (full ? ', full' : '');
+  sizeMaterials();
+}
+function st0() { return signText(state.route, spec.sign.dotsWide, spec.sign.dotsHigh).fits; }
+
+function sizeMaterials() {
+  const w = innerWidth, h = innerHeight, r = dpr();
+  for (const m of lineMats) { m.resolution.set(w * r, h * r); m.linewidth = m.userData.cssWidth * r; }
+}
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h); composer.setSize(w, h);
+  bloom.resolution.set(w * look.bloom.resolutionScale, h * look.bloom.resolutionScale);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  sizeMaterials();
+}
+addEventListener('resize', resize);
+
+// ---- controls ----
+for (const [k, s] of Object.entries(PAL.schemes)) $('scheme').add(new Option(s.label, k));
+function syncUi() {
+  $('load').value = state.load; $('loadV').textContent = state.load;
+  $('wait').value = state.wait; $('waitV').textContent = state.wait;
+  $('lod').value = state.lod; $('scheme').value = state.scheme; $('route').value = state.route; $('drive').checked = !!state.drive;
+}
+function onChange() {
+  state.load = +$('load').value; state.wait = +$('wait').value; state.lod = +$('lod').value;
+  state.scheme = $('scheme').value; state.route = $('route').value.toUpperCase(); state.drive = $('drive').checked ? 1 : 0;
+  syncUi(); writeUrl(); rebuild();
+  $('route').setCustomValidity(st0() ? '' : 'Too long for the sign');
+  if (!st0()) $('status').textContent += '. Sign text is cut off';
+}
+for (const id of ['load', 'wait', 'lod', 'scheme', 'route', 'drive']) $(id).addEventListener('input', onChange);
+$('cams').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setCam(b.dataset.cam); });
+
+// ---- go ----
+syncUi(); resize(); setCam(state.cam); writeUrl(); rebuild();
+if (!st0()) $('status').textContent += '. Sign text is cut off';
+let last = performance.now();
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (state.drive) for (const g of wheelSpinners) g.rotation.z += dt * 1.2;
+  controls.update();
+  composer.render();
+});
+</script>
+</body>
+</html>

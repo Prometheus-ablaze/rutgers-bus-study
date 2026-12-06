@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rutgers NB bus simulator</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; max-width: 1200px; }
+  textarea { width: 100%; height: 180px; font: 12px ui-monospace, monospace; }
+  table { border-collapse: collapse; margin: 8px 0 16px; }
+  td, th { border: 1px solid #ccc; padding: 2px 6px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  #status { margin: 8px 0; color: #555; }
+  label { margin-right: 12px; }
+</style>
+</head>
+<body>
+<h1>Rutgers–New Brunswick bus simulator</h1>
+<p>Weekday campus network (A, B, BL, C, EE, F, H, LX, REXB, REXL) with demand from the Fall 2026 Schedule of Classes.
+Pick scenarios to compare, or write your own config overrides (a JavaScript object merged over the defaults; see <code>engine.js</code> DEFAULTS).</p>
+
+<div id="scenarios"></div>
+<p><label>Seeds per scenario <input id="seeds" type="number" value="1" min="1" max="10" style="width:4em"></label></p>
+<p><b>Custom overrides</b> (run as scenario "custom"; leave as <code>{}</code> to skip):</p>
+<textarea id="custom">{
+  // example: control: { rule: 'headway', headwayRatio: 0.85 },
+  //          network: { headwayScale: { LX: 0.8 }, removeRoutes: ['C'] },
+  //          vehicle: { capacity: 80 }, demand: { scale: 0.9 }
+}</textarea>
+<p><button id="run">Run</button> <button id="dl" disabled>Download results JSON</button></p>
+<div id="status"></div>
+<div id="out"></div>
+
+<script src="data/rutgers_data.js"></script>
+<script src="engine.js"></script>
+<script src="scenarios.js"></script>
+<script>
+const KEYS = [
+  ['demand.trips', 'trips (all modes)'], ['demand.busShare', 'bus share'], ['riders.boardings', 'boardings'],
+  ['riders.meanWaitMin', 'mean wait (min)'], ['riders.p90WaitMin', 'p90 wait (min)'], ['riders.meanInVehicleMin', 'mean in-vehicle (min)'],
+  ['riders.passups', 'pass-ups (bus full)'], ['riders.ridersLeftBehind', 'riders left behind'], ['riders.abandonedToWalk', 'gave up, walked'],
+  ['classes.lateShare', 'class trips late'], ['classes.studentsLateShare', 'students late at least once'], ['classes.meanLatenessMin', 'mean lateness (min)'],
+  ['service.peakVehicles', 'peak vehicles'], ['service.vehicleHours', 'vehicle-hours'], ['service.holdingHours', 'holding hours'],
+  ['service.otpAtTimepoints.onTime', 'on-time at timepoints'],
+];
+const get = (o, k) => k.split('.').reduce((a, x) => (a == null ? a : a[x]), o);
+const box = document.getElementById('scenarios');
+Object.entries(SCENARIOS).forEach(([k, v]) => {
+  box.insertAdjacentHTML('beforeend', `<div><label><input type="checkbox" value="${k}" ${k === 'baseline' ? 'checked' : ''}> <b>${k}</b> — ${v.description}</label></div>`);
+});
+let last = null;
+function table(rows, cols) {
+  return '<table><tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr>' +
+    rows.map(r => '<tr>' + r.map(x => `<td>${x === null || x === undefined ? '' : x}</td>`).join('') + '</tr>').join('') + '</table>';
+}
+document.getElementById('run').onclick = () => {
+  const names = [...box.querySelectorAll('input:checked')].map(i => i.value);
+  let custom = null;
+  try { custom = Function('return (' + document.getElementById('custom').value + ')')(); } catch (e) { alert('Custom overrides: ' + e.message); return; }
+  const jobs = names.map(n => [n, SCENARIOS[n].config]);
+  if (custom && Object.keys(custom).length) jobs.push(['custom', custom]);
+  const seeds = +document.getElementById('seeds').value || 1;
+  const status = document.getElementById('status');
+  status.textContent = 'Running…';
+  setTimeout(() => {
+    const results = {};
+    for (const [n, c] of jobs) {
+      const runs = [];
+      for (let s = 1; s <= seeds; s++) { status.textContent = `Running ${n} seed ${s}…`; runs.push(RUSim.run(RUTGERS_DATA, Object.assign({}, c, { seed: s }))); }
+      results[n] = runs;
+    }
+    last = results;
+    document.getElementById('dl').disabled = false;
+    const avg = (runs, k) => { const v = runs.map(r => get(r, k)).filter(x => typeof x === 'number'); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 1000) / 1000 : null; };
+    let html = '<h2>Comparison</h2>' + table(KEYS.map(([k, l]) => [l, ...Object.values(results).map(r => avg(r, k))]), ['metric', ...Object.keys(results)]);
+    for (const [n, runs] of Object.entries(results)) {
+      const r = runs[0];
+      html += `<h2>${n} (seed 1)</h2><h3>Routes</h3>` + table(Object.entries(r.routes).map(([k, v]) => [k, v.vehicles, v.boardings, v.passups, v.maxLoad, v.avgLoadFactor, v.meanHeadwayMin_peak, v.headwayCV_peak, v.bunchingShare_peak]),
+        ['route', 'vehicles', 'boardings', 'pass-ups', 'max load', 'avg load factor', 'peak headway (min)', 'headway CV 9-17', 'bunched share 9-17']);
+      html += '<h3>Lateness by trip type</h3>' + table(Object.entries(r.classes.bySegment).map(([k, v]) => [k, v.trips, v.busShare, v.lateShare, v.meanLateMin]), ['trip type', 'trips', 'bus share', 'late share', 'mean min late']);
+      html += '<h3>Busiest stops</h3>' + table(r.stops.slice(0, 12).map(s => [s.stop, s.campus, s.boardings, s.meanWaitMin, s.p90WaitMin]), ['stop', 'campus', 'boardings', 'mean wait', 'p90 wait']);
+      html += '<h3>Worst pass-ups</h3>' + table(r.worstPassups.map(p => [p.stop, p.hour + ':00', p.passups]), ['stop', 'hour', 'pass-ups']);
+      html += '<h3>Boardings by hour</h3>' + table([r.boardingsByHour.map(x => x.boardings)], r.boardingsByHour.map(x => x.hour + 'h'));
+    }
+    document.getElementById('out').innerHTML = html;
+    status.textContent = `Done: ${jobs.length} scenario(s) × ${seeds} seed(s).`;
+  }, 30);
+};
+document.getElementById('dl').onclick = () => {
+  const blob = new Blob([JSON.stringify(last, (k, v) => typeof v === 'function' ? String(v) : v, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'sim_results.json'; a.click();
+};
+</script>
+</body>
+</html>

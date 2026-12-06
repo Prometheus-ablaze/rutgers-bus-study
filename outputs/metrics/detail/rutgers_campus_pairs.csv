@@ -1,0 +1,17 @@
+level,campus_a,campus_b,direct,routes,peak_trips_per_hour,ride_min_a_to_b,ride_min_b_to_a
+5campus,Busch,College Ave,True,A H,17.2,6.0,5.0
+5campus,Busch,Cook,True,REXB,5.9,17.0,12.0
+5campus,Busch,Douglass,True,REXB,5.9,,9.0
+5campus,Busch,Livingston,True,B BL,21.9,5.0,9.0
+5campus,College Ave,Cook,True,EE F,21.1,10.0,13.0
+5campus,College Ave,Douglass,True,EE F,21.1,20.0,8.0
+5campus,College Ave,Livingston,True,LX,20.2,9.0,11.0
+5campus,Cook,Douglass,True,EE F REXB REXL,34.8,3.0,31.0
+5campus,Cook,Livingston,True,REXL,7.8,12.0,19.0
+5campus,Douglass,Livingston,True,REXL,7.8,9.0,
+4campus,Busch,College Ave,True,A H,17.2,6.0,5.0
+4campus,Busch,Cook/Douglass,True,REXB,5.9,17.0,9.0
+4campus,Busch,Livingston,True,B BL,21.9,5.0,9.0
+4campus,College Ave,Cook/Douglass,True,EE F,21.1,10.0,8.0
+4campus,College Ave,Livingston,True,LX,20.2,9.0,11.0
+4campus,Cook/Douglass,Livingston,True,REXL,7.8,9.0,19.0

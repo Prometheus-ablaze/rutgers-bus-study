@@ -1,0 +1,17 @@
+# Core (T2-T5, T12) - T2 itself needs only the standard library
+pandas
+pyarrow
+pyyaml
+requests
+gtfs-kit
+partridge
+# Geo (T4, T8, T9, T14)
+geopandas
+shapely
+osmnx
+folium
+matplotlib
+# Real-time (T6, T7)
+gtfs-realtime-bindings
+# Accessibility (T11) - needs Java 21 installed separately
+r5py

@@ -1,0 +1,144 @@
+{
+ "objective": "on-time class arrivals (class trips minus late class trips)",
+ "budgetPeakVehicles": 51,
+ "step": 0.2,
+ "searchSeed": 1,
+ "seedsFinal": 3,
+ "results": {
+  "today": {
+   "k": {
+    "A": 1,
+    "B": 1,
+    "BL": 1,
+    "C": 1,
+    "EE": 1,
+    "F": 1,
+    "H": 1,
+    "LX": 1,
+    "REXB": 1,
+    "REXL": 1
+   },
+   "scheduledPeakVehicles": 51,
+   "scheduledVehicleHours": 686.1,
+   "peakByRoute": {
+    "BL": 2,
+    "EE": 7,
+    "H": 4,
+    "LX": 11,
+    "A": 5,
+    "B": 8,
+    "F": 4,
+    "REXB": 4,
+    "REXL": 5,
+    "C": 1
+   },
+   "onTime": 30407.667,
+   "classTrips": 47222.333,
+   "lateShare": 0.356,
+   "meanLatenessMin": 24.267,
+   "studentsLateShare": 0.488,
+   "meanWaitMin": 12.4,
+   "passups": 76027.667,
+   "abandonedToWalk": 10051,
+   "boardings": 51154.667,
+   "simulatedPeakVehicles": 54.333,
+   "vehicleHours": 697.567,
+   "otp": 0.556,
+   "onTimeBySeed": [
+    30484,
+    30068,
+    30671
+   ]
+  },
+  "optimized": {
+   "k": {
+    "A": 1,
+    "B": 1,
+    "BL": 1,
+    "C": 1,
+    "EE": 1.25,
+    "F": 1,
+    "H": 1,
+    "LX": 1,
+    "REXB": 1,
+    "REXL": 1
+   },
+   "scheduledPeakVehicles": 50,
+   "scheduledVehicleHours": 673,
+   "peakByRoute": {
+    "BL": 2,
+    "H": 4,
+    "LX": 11,
+    "EE": 6,
+    "A": 5,
+    "B": 8,
+    "F": 4,
+    "REXB": 4,
+    "REXL": 5,
+    "C": 1
+   },
+   "onTime": 30222.333,
+   "classTrips": 47222.333,
+   "lateShare": 0.36,
+   "meanLatenessMin": 24.3,
+   "studentsLateShare": 0.491,
+   "meanWaitMin": 12.4,
+   "passups": 75239.333,
+   "abandonedToWalk": 10176.667,
+   "boardings": 50703.333,
+   "simulatedPeakVehicles": 52.333,
+   "vehicleHours": 682.7,
+   "otp": 0.569,
+   "onTimeBySeed": [
+    30623,
+    29708,
+    30336
+   ]
+  }
+ },
+ "history": [
+  {
+   "iter": 0,
+   "k": {
+    "A": 1,
+    "B": 1,
+    "BL": 1,
+    "C": 1,
+    "EE": 1,
+    "F": 1,
+    "H": 1,
+    "LX": 1,
+    "REXB": 1,
+    "REXL": 1
+   },
+   "onTime": 30484,
+   "peakVehicles": 51,
+   "move": "today"
+  },
+  {
+   "iter": 1,
+   "k": {
+    "A": 1,
+    "B": 1,
+    "BL": 1,
+    "C": 1,
+    "EE": 1.25,
+    "F": 1,
+    "H": 1,
+    "LX": 1,
+    "REXB": 1,
+    "REXL": 1
+   },
+   "onTime": 30623,
+   "peakVehicles": 50,
+   "move": "EE down"
+  },
+  {
+   "iter": 2,
+   "move": "none",
+   "onTime": 30623
+  }
+ ],
+ "evaluations": 42,
+ "minutes": 6.607
+}

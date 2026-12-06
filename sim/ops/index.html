@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D view · RU buses</title>
+<meta name="description" content="A 3D wireframe replay of one simulated day on the Rutgers New Brunswick buses: follow any bus, see who is on it and who is left waiting.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;600&display=swap">
+<link rel="stylesheet" href="ops.css?v=20261205m">
+<script type="importmap">
+{ "imports": {
+  "three": "../vendor/three/build/three.module.js",
+  "three/addons/": "../vendor/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="stage" aria-hidden="true"></div>
+<div id="tags" aria-hidden="true"></div>
+<canvas id="rain" aria-hidden="true"></canvas>
+
+<header class="top frame">
+  <span class="sim-tag" title="Everything here is the simulation's output, not live bus positions">Simulated</span>
+  <label class="day">Day
+    <select id="day">
+      <option value="class">A class day (Wednesday)</option>
+      <option value="finals">Finals day (Tuesday 15 December)</option>
+    </select>
+  </label>
+  <span class="clock"><span id="clock">7:30:00</span> <span class="clock-sub" id="inservice"></span></span>
+  <button class="btn" id="play" aria-label="Play">Play</button>
+  <div class="speeds" role="group" aria-label="Playback speed" id="speeds"></div>
+  <div class="spacer"></div>
+  <div class="cams" role="group" aria-label="Camera" id="cams"></div>
+  <label class="scheme">Colours <select id="scheme"></select></label>
+  <button class="btn ghost" id="helpBtn" aria-expanded="false" aria-controls="help">Keys</button>
+  <a class="btn ghost" id="exit" href="../index.html#day">Exit</a>
+</header>
+
+<aside class="fleet frame" aria-label="Buses">
+  <div class="fleet-head">
+    <h2>Buses on the road</h2>
+    <span id="fleetCount" class="muted"></span>
+  </div>
+  <input id="search" type="search" placeholder="Find a bus, e.g. LX 7" aria-label="Find a bus by route and number" autocomplete="off">
+  <ul id="fleetList" class="fleet-list"></ul>
+</aside>
+
+<aside class="track frame" id="track" hidden aria-label="Followed bus">
+  <div class="track-head">
+    <h2 id="trackTitle">Bus</h2>
+    <button class="btn ghost small" id="release">Stop following</button>
+  </div>
+  <div class="inspect" id="inspect">
+    <svg class="leaders" id="leaders"></svg>
+    <div class="callouts" id="callouts"></div>
+  </div>
+  <dl class="facts" id="facts"></dl>
+  <div class="spark"><canvas id="spark" height="44"></canvas><span class="muted">Riders on board through the day so far</span></div>
+  <div class="track-nav">
+    <button class="btn ghost small" id="prevBus" title="Previous bus on this route ([)">Previous on route</button>
+    <button class="btn ghost small" id="nextBus" title="Next bus on this route (])">Next on route</button>
+  </div>
+</aside>
+
+<footer class="bottom frame">
+  <div class="log-head">
+    <h2>What's happening</h2>
+    <label class="muted"><input type="checkbox" id="logMine"> Only the followed bus</label>
+  </div>
+  <ol class="log" id="log" aria-live="polite"></ol>
+  <canvas id="scrub" height="54" aria-label="Timeline: drag to move through the day"></canvas>
+</footer>
+
+<div class="help frame" id="help" hidden>
+  <h2>Keys</h2>
+  <dl>
+    <dt>Space</dt><dd>Play or pause</dd>
+    <dt>1 2 3 4</dt><dd>Overview, follow, street level, plan</dd>
+    <dt>[ and ]</dt><dd>Previous or next bus on the same route</dd>
+    <dt>, and .</dt><dd>Step 10 seconds back or forward when paused (with Shift, 1 minute)</dd>
+    <dt>/</dt><dd>Find a bus</dd>
+    <dt>Esc</dt><dd>Stop following</dd>
+  </dl>
+  <p class="muted">Click a bus to follow it. Drag to turn the view, scroll to zoom.</p>
+  <h2>About this view</h2>
+  <p>Buses, riders and queues are the simulation's replay, the same as the 2D map. Some things are drawn for clarity and are not results: the bus model is a generic 40-foot bus, buses and shelters are drawn larger when the view is zoomed out, riders take seats front to back, and the glow and fading with distance are styling. The GTFS street line for REXL passes 54 m from Livingston Student Center, the stop it shares with B, BL and LX, so the view adds a short spur from the line to the shelter.</p>
+</div>
+
+<div class="fallback frame" id="fallback" hidden>
+  <h2>This view needs WebGL 2</h2>
+  <p>Your browser or graphics driver doesn't offer it. The 2D map shows the same day.</p>
+  <a class="btn" href="../index.html#day">Open the 2D map</a>
+</div>
+
+<div class="stats" id="stats" hidden></div>
+
+<script src="palette.js?v=20261205m"></script>
+<script src="../data/story_data.js?v=20261205m"></script>
+<script src="../data/geo_data.js?v=20261205m"></script>
+<script type="module" src="ops.js?v=20261205m"></script>
+</body>
+</html>

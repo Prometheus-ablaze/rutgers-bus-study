@@ -1,0 +1,18 @@
+name = "rutgers-rt-logger"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true      # serve at rutgers-rt-logger.<subdomain>.workers.dev (needed for /status and /export)
+preview_urls = false
+
+# Fetch the feed every minute (the Worker polls twice per run: about every 30 s).
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+FEED_URL = "https://rutgers.tripshot.com/v1/gtfs/realtime/vehiclePosition"
+
+# Created 5 Dec 2026 with: npx wrangler d1 create rutgers-rt
+[[d1_databases]]
+binding = "DB"
+database_name = "rutgers-rt"
+database_id = "ec2512d4-99c3-44fc-84d2-977a8b8690b2"

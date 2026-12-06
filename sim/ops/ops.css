@@ -1,0 +1,126 @@
+/* 3D Ops view. Colours come from palette.js through CSS variables set by ops.js. */
+:root {
+  --bg: #000; --ember: #062b10; --rust: #0b4a1c; --brick: #13722c;
+  --signal: #00d43a; --signal-text: #3dff7a; --paper: #b8ffc9; --hot: #f2fff5;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --panel: rgba(0, 0, 0, 0.78);
+  --font: "IBM Plex Sans Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--paper);
+  font: 14px/1.35 var(--font); font-variant-numeric: tabular-nums; }
+h2 { font-size: 14px; font-weight: 600; margin: 0; }
+.muted { opacity: 0.72; }
+button, select, input { font: inherit; color: inherit; }
+
+#stage, #stage canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#tags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#rain { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
+
+/* drawing-sheet frames: 1px line with corner ticks */
+.frame { position: fixed; background: var(--panel); border: 1px solid var(--brick); }
+.frame::before, .frame::after { content: ""; position: absolute; width: 8px; height: 8px; border: 0 solid var(--signal); pointer-events: none; }
+.frame::before { top: -1px; left: -1px; border-top-width: 1px; border-left-width: 1px; }
+.frame::after { bottom: -1px; right: -1px; border-bottom-width: 1px; border-right-width: 1px; }
+
+.top { top: 10px; left: 10px; right: 10px; display: flex; align-items: center; gap: 10px 14px; padding: 7px 12px; flex-wrap: wrap; }
+.top .spacer { flex: 1; }
+.sim-tag { color: var(--bg); background: var(--signal); padding: 1px 8px; font-weight: 600; }
+.clock { font-size: 22px; font-weight: 600; color: var(--hot); min-width: 7.5em; }
+.clock-sub { font-size: 13px; font-weight: 400; color: var(--paper); opacity: .8; }
+label { display: inline-flex; gap: 6px; align-items: center; }
+select, input[type=search] { background: var(--bg); border: 1px solid var(--brick); padding: 3px 6px; border-radius: 2px; }
+
+.btn { background: transparent; border: 1px solid var(--signal); color: var(--paper); padding: 3px 10px; border-radius: 2px;
+  cursor: pointer; text-decoration: none; transition: transform 120ms var(--ease-out), background-color 120ms ease; }
+.btn:hover { background: color-mix(in srgb, var(--signal) 18%, transparent); }
+.btn:active { transform: scale(0.97); }
+.btn.ghost { border-color: var(--brick); }
+.btn.small { padding: 2px 8px; font-size: 13px; }
+.chip { background: transparent; border: 1px solid var(--brick); color: var(--paper); padding: 2px 7px; cursor: pointer; border-radius: 2px;
+  transition: transform 120ms var(--ease-out); }
+.chip:active { transform: scale(0.97); }
+.chip[aria-pressed="true"] { border-color: var(--signal); background: var(--signal); color: var(--bg); font-weight: 600; }
+.speeds, .cams { display: flex; gap: 4px; }
+:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+
+/* fleet list */
+.fleet { top: var(--top-h, 64px); left: 10px; width: 230px; bottom: 150px; display: flex; flex-direction: column; padding: 10px; gap: 8px; }
+.fleet-head { display: flex; justify-content: space-between; align-items: baseline; }
+.fleet-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; scrollbar-width: thin; scrollbar-color: var(--brick) transparent; }
+.fleet-list .route { margin: 8px 0 3px; color: var(--signal-text); font-weight: 600; }
+.fleet-list button { width: 100%; display: grid; grid-template-columns: 3.6em 1fr 2.2em; gap: 8px; align-items: center;
+  background: none; border: 0; padding: 2px 4px; cursor: pointer; text-align: left; border-radius: 2px; }
+.fleet-list button:hover { background: color-mix(in srgb, var(--signal) 14%, transparent); }
+.fleet-list button[aria-current="true"] { outline: 1px solid var(--hot); }
+.fleet-list .bar { height: 7px; border: 1px solid var(--brick); position: relative; }
+.fleet-list .bar i { position: absolute; inset: 0 auto 0 0; background: var(--signal); }
+.fleet-list .full .bar i { background: var(--hot); }
+.fleet-list .full { color: var(--hot); }
+.fleet-list .off { opacity: 0.38; }
+.fleet-list .n { text-align: right; }
+
+/* followed bus */
+.track { top: var(--top-h, 64px); right: 10px; width: 340px; bottom: 150px; display: flex; flex-direction: column; padding: 10px; gap: 8px; overflow-y: auto; }
+.track[hidden] { display: none; }
+.track-head { display: flex; justify-content: space-between; align-items: center; }
+.track-head h2 { font-size: 20px; color: var(--hot); }
+.inspect { position: relative; height: 230px; flex: none; border: 1px solid var(--ember); }
+.inspect canvas { width: 100%; height: 100%; display: block; }
+.leaders { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.callouts { position: absolute; inset: 0; pointer-events: none; }
+.callout { position: absolute; font-size: 12px; white-space: nowrap; color: var(--paper); background: color-mix(in srgb, var(--bg) 72%, transparent); padding: 0 3px; }
+.callout b { color: var(--hot); font-weight: 600; font-size: 14px; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; }
+.facts dt { opacity: .72; }
+.facts dd { margin: 0; text-align: right; }
+.facts .big { font-size: 18px; font-weight: 600; color: var(--hot); }
+.facts .warn { color: var(--signal-text); }
+.spark { display: flex; flex-direction: column; gap: 2px; }
+.spark canvas { width: 100%; height: 44px; }
+.track-nav { display: flex; gap: 6px; }
+
+/* bottom: event log and timeline */
+.bottom { left: 10px; right: 10px; bottom: 10px; height: 130px; padding: 8px 12px; display: grid;
+  grid-template-columns: 1fr; grid-template-rows: auto 1fr 54px; gap: 4px; }
+.log-head { display: flex; gap: 16px; align-items: baseline; }
+.log { list-style: none; margin: 0; padding: 0; overflow: hidden; display: flex; gap: 22px; white-space: nowrap; mask-image: linear-gradient(90deg, #000 85%, transparent); }
+.log li { flex: none; }
+.log time { color: var(--signal-text); margin-right: 6px; }
+.log .hot { color: var(--hot); }
+#scrub { width: 100%; height: 54px; cursor: pointer; display: block; }
+
+/* tags that follow 3D objects */
+.tag { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); font-size: 12px; white-space: nowrap; padding: 0 4px;
+  color: var(--paper); background: color-mix(in srgb, var(--bg) 72%, transparent); border-left: 1px solid var(--brick); will-change: transform; }
+.tag.stop { color: var(--paper); }
+.tag.stop b { color: var(--signal-text); font-weight: 600; }
+.tag.stop.hot b { color: var(--hot); }
+.tag.campus { background: none; border: 0; color: var(--brick); font-size: 15px; letter-spacing: .02em; }
+.tag.bus { border-left-color: var(--hot); color: var(--hot); font-weight: 600; }
+.tag.gap { border-left-color: var(--signal); }
+.tag.left { color: var(--hot); border-left-color: var(--hot); }
+
+.help { top: var(--top-h, 64px); left: 50%; transform: translateX(-50%); width: min(560px, 92vw); padding: 14px 18px; z-index: 5; }
+.help[hidden] { display: none; }
+.help dl { display: grid; grid-template-columns: 7em 1fr; gap: 4px 12px; }
+.help dt { color: var(--signal-text); }
+.help dd { margin: 0; }
+.help p { max-width: 70ch; }
+.fallback { top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 20px 24px; max-width: 420px; }
+.fallback[hidden] { display: none; }
+.stats { position: fixed; right: 12px; bottom: 150px; background: var(--panel); padding: 4px 8px; font-size: 12px; border: 1px solid var(--brick); }
+.stats[hidden] { display: none; }
+
+/* narrow screens: fleet hidden behind search, followed bus as a bottom sheet */
+@media (max-width: 900px) {
+  .fleet { display: none; }
+  .track { top: auto; left: 10px; right: 10px; width: auto; bottom: 150px; height: 46vh; }
+  .inspect { height: 160px; }
+  .top { gap: 8px; }
+  .cams, .scheme { display: none; }
+  .clock { font-size: 18px; min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn, .chip { transition: none; }
+}

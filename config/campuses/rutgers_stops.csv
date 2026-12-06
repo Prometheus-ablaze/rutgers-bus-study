@@ -1,0 +1,28 @@
+stop_id,stop_name,lat,lon,campus,campus_group,osm_area,assigned_by,dist_to_hub_m
+10039,Allison Road Classrooms,40.52356,-74.465190671,Busch,Busch,Busch,inside polygon,2451
+10052,Busch Student Center,40.523795537,-74.458255043,Busch,Busch,Busch,inside polygon,2280
+10034,Hill Center (NB),40.521919278,-74.463297682,Busch,Busch,Busch,inside polygon,2219
+21050,Hill Center (SB),40.521925185,-74.463308044,Busch,Busch,Busch,inside polygon,2220
+08abc1a6-4745-4484-a4c5-825fb876884e,RWJMS Research Tower,40.5246777432346,-74.4701401578115,Busch,Busch,Busch,inside polygon,2766
+188704,Rodkin,40.515601,-74.463091,Busch,Busch,Busch,inside polygon,1600
+10041,Science Building,40.523938,-74.464221,Busch,Busch,Busch,inside polygon,2454
+10060,Stadium West Lot,40.514556942,-74.466148593,Busch,Busch,Busch,inside polygon,1674
+10089,Werblin Recreation Center,40.518637,-74.459854,Busch,Busch,Busch,inside polygon,1771
+10035,College Avenue Student Center,40.503664735,-74.452402128,College Ave,College Ave,College Ave,inside polygon,0
+10038,Student Activities Center (NB),40.503910197,-74.448819271,College Ave,College Ave,College Ave,inside polygon,304
+12913,Student Activities Center (SB),40.504248745,-74.449741951,College Ave,College Ave,College Ave,inside polygon,234
+27767,The Yard,40.49957,-74.44824,College Ave,College Ave,College Ave,inside polygon,574
+10042,Biel Road,40.48,-74.432522,Cook,Cook/Douglass,Cook/Douglass,override,3110
+10026,Henderson,40.48095,-74.42872,Cook,Cook/Douglass,Cook/Douglass,override,3213
+10059,Lipman Hall,40.481294,-74.436266,Cook,Cook/Douglass,Cook/Douglass,override,2825
+10037,Red Oak Lane,40.48298694,-74.437534636,Cook,Cook/Douglass,Cook/Douglass,override,2609
+10036,College Hall,40.485509,-74.437198,Douglass,Cook/Douglass,Cook/Douglass,override,2384
+10061,Gibbons,40.48523,-74.43194,Douglass,Cook/Douglass,Cook/Douglass,override,2674
+153546,Jersey Mike's Arena,40.524346,-74.440642,Livingston,Livingston,Livingston,inside polygon,2493
+10071,Livingston Plaza,40.525106,-74.438584,Livingston,Livingston,Livingston,inside polygon,2643
+10029,Livingston Student Center,40.524,-74.43663,Livingston,Livingston,Livingston,inside polygon,2614
+10065,Quads,40.519863,-74.433567,Livingston,Livingston,Livingston,inside polygon,2397
+7a9c809b-f578-4fa3-956f-d3b7f5ec8c3c,33 Knightsbridge Road,40.5478281551403,-74.4806803251312,Off-campus,Off-campus,,nearest campus Busch is 2268 m away,5437
+48ce8d17-f612-45a7-a239-195cb23fd3c0,HELIX H-1,40.4961841154017,-74.4465395811827,Off-campus,Off-campus,College Ave,override,964
+62662,SoCam Apts (NB),40.492242005,-74.442666007,Off-campus,Off-campus,,nearest campus Cook/Douglass is 608 m away,1508
+10075,SoCam Apts (SB),40.491856,-74.443093,Off-campus,Off-campus,,nearest campus Cook/Douglass is 612 m away,1525

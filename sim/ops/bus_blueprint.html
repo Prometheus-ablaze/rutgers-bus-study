@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bus blueprint</title>
+<!-- A flat drawing of bus_spec.json (side, top and front views) in the Ops view colours.
+     It re-reads the spec every 2 seconds, so an edit to bus_spec.json shows up without reloading.
+     The 3D test page (bus_lab.html) comes in iteration 1. Address options: ?load=0..70&scheme=red|amber|day&route=LX -->
+<style>
+  :root { --bg:#000; --paper:#ffc9c2; --signal:#ff3b3b; --brick:#8c2a22; --hot:#ffe9e4; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--paper);
+    font: 15px/1.4 "IBM Plex Sans Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+    font-variant-numeric: tabular-nums; }
+  main { max-width: 1500px; margin: 0 auto; padding: 20px 24px 32px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: baseline; margin-bottom: 14px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; }
+  .meta { color: var(--paper); opacity: .8; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin: 0 0 14px; }
+  label { display: inline-flex; gap: 8px; align-items: center; }
+  input[type=range] { width: 220px; accent-color: var(--signal); }
+  select, input[type=text] { background: var(--bg); color: var(--paper); border: 1px solid var(--brick);
+    font: inherit; padding: 3px 6px; border-radius: 2px; }
+  input[type=text] { width: 5em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+  .sheet { position: relative; border: 1px solid var(--brick); padding: 10px; }
+  .sheet::before, .sheet::after { content: ""; position: absolute; width: 8px; height: 8px; border: 0 solid var(--signal); }
+  .sheet::before { top: -1px; left: -1px; border-top-width: 1px; border-left-width: 1px; }
+  .sheet::after { bottom: -1px; right: -1px; border-bottom-width: 1px; border-right-width: 1px; }
+  svg { display: block; width: 100%; height: auto; }
+  .warn { color: var(--signal); }
+  .notes { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px 28px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Bus blueprint</h1>
+    <span class="meta" id="meta">Loading bus_spec.json</span>
+  </header>
+  <div class="controls">
+    <label>Riders <input type="range" id="load" min="0" max="70" value="35"> <span id="loadOut">35</span></label>
+    <label>Colours <select id="scheme"></select></label>
+    <label>Route on sign <input type="text" id="route" value="LX" maxlength="5"></label>
+  </div>
+  <div class="sheet"><svg id="plot" role="img" aria-label="Side, top and front views of the bus"></svg></div>
+  <div class="notes" id="notes"></div>
+</main>
+<script src="palette.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const NS = 'http://www.w3.org/2000/svg';
+let S = null, specText = '', loadedAt = '';
+
+// 5x7 dot font, rows top to bottom, 5 bits each (1 = lit)
+const FONT = {
+  A: ['01110','10001','10001','11111','10001','10001','10001'], B: ['11110','10001','10001','11110','10001','10001','11110'],
+  C: ['01110','10001','10000','10000','10000','10001','01110'], E: ['11111','10000','10000','11110','10000','10000','11111'],
+  F: ['11111','10000','10000','11110','10000','10000','10000'], H: ['10001','10001','10001','11111','10001','10001','10001'],
+  L: ['10000','10000','10000','10000','10000','10000','11111'], R: ['11110','10001','10001','11110','10100','10010','10001'],
+  X: ['10001','10001','01010','00100','01010','10001','10001'], W: ['10001','10001','10001','10101','10101','10101','01010'],
+  N: ['10001','11001','10101','10011','10001','10001','10001'], S: ['01111','10000','10000','01110','00001','00001','11110'],
+};
+
+// ---------- palette ----------
+const schemes = OPS_PALETTE.schemes;
+for (const [k, s] of Object.entries(schemes)) $('scheme').add(new Option(s.label, k));
+$('scheme').value = schemes[q.get('scheme')] ? q.get('scheme') : 'red';
+$('load').value = q.get('load') ?? 35;
+if (q.get('route')) $('route').value = q.get('route');
+
+function applyScheme() {
+  const c = schemes[$('scheme').value], r = document.documentElement.style;
+  for (const k of ['bg', 'paper', 'signal', 'brick', 'hot']) r.setProperty('--' + k, c[k]);
+  return c;
+}
+
+// ---------- geometry from the spec ----------
+function windowPanes() {
+  const W = S.sideWindows;
+  // window band minus the curb-side doors, panes shared out by length
+  let segs = [[W.start, W.end]];
+  for (const d of S.doors) segs = segs.flatMap(([a, b]) => (d.to <= a || d.from >= b) ? [[a, b]] :
+    [[a, d.from], [d.to, b]].filter(([x, y]) => y - x > 0.3));
+  const total = segs.reduce((n, [a, b]) => n + b - a, 0);
+  const panes = [];
+  for (const [a, b] of segs) {
+    const n = Math.max(1, Math.round(W.panesPerSide * (b - a) / total)), w = (b - a) / n;
+    for (let i = 0; i < n; i++) panes.push([a + i * w + W.frame / 2, a + (i + 1) * w - W.frame / 2]);
+  }
+  return panes;
+}
+
+function seatSpots() {   // seat centres in plan: [x, z], front to back, then across
+  const B = S.body, St = S.seats, spots = [];
+  const left0 = -B.width / 2 + 0.1;
+  for (const x of [...St.rowsAt].sort((a, b) => a - b)) {
+    for (let i = 0; i < St.perRow[0]; i++) spots.push([x + St.seatDepth / 2, left0 + St.seatWidth * (i + 0.5)]);
+    for (let i = 0; i < St.perRow[1]; i++) spots.push([x + St.seatDepth / 2, B.width / 2 - 0.1 - St.seatWidth * (St.perRow[1] - i - 0.5)]);
+  }
+  return spots;
+}
+
+function standSpots() {  // aisle first, then door areas, each front to back
+  const B = S.body, St = S.seats, sp = S.standing.spacing, rows = [...St.rowsAt].sort((a, b) => a - b), out = [];
+  for (let x = rows[0] + sp / 2; x < rows[rows.length - 1] + St.seatDepth; x += sp) out.push([x, 0]);
+  for (const d of S.doors) for (let x = d.from + sp / 2; x < d.to; x += sp)
+    for (let z = -B.width / 2 + 0.1 + sp / 2; z < B.width / 2 - 0.1; z += sp) out.push([x, z]);
+  return out.sort((a, b) => a[0] - b[0]);
+}
+
+// ---------- drawing ----------
+function draw() {
+  if (!S) return;
+  const c = applyScheme(), load = +$('load').value, full = load >= S.capacity.total;
+  $('loadOut').textContent = load + (full ? ', full' : '');
+  const B = S.body, H = B.height, L = B.length, Wd = B.width;
+  const svg = $('plot'); svg.textContent = '';
+  const k = 100;                      // px per metre
+  const gap = 0.9 * k, pad = 0.6 * k;
+  const sideH = H * k, topH = Wd * k, frontW = Wd * k;
+  const Wpx = pad + L * k + gap + frontW + pad, Hpx = pad + sideH + gap + topH + pad;
+  svg.setAttribute('viewBox', `0 0 ${Wpx} ${Hpx}`);
+
+  const defs = el('defs', svg);
+  const f = el('filter', defs, { id: 'glow', x: '-20%', y: '-20%', width: '140%', height: '140%' });
+  el('feGaussianBlur', f, { stdDeviation: c.bloom ? 2.2 : 0 });
+  const halo = el('g', svg, { filter: c.bloom ? 'url(#glow)' : null, opacity: 0.85 });
+  const dim = el('g', svg), core = el('g', svg), text = el('g', svg);
+
+  // lit line = red halo + pale core; dim line = one thin line in brick
+  const lit = (d, hot) => {
+    el('path', halo, { d, fill: 'none', stroke: hot ? c.hot : c.signal, 'stroke-width': 3, 'stroke-linejoin': 'round' });
+    el('path', core, { d, fill: 'none', stroke: hot ? c.hot : c.paper, 'stroke-width': 1, 'stroke-linejoin': 'round' });
+  };
+  const faint = (d, w = 1) => el('path', dim, { d, fill: 'none', stroke: c.brick, 'stroke-width': w });
+  const dot = (x, y, r, col) => el('circle', core, { cx: x, cy: y, r, fill: col });
+  const label = (x, y, s, anchor = 'start') => { const t = el('text', text, { x, y, fill: c.paper, 'font-size': 30, 'text-anchor': anchor }); t.textContent = s; };
+  const rect = (x0, y0, x1, y1) => `M${x0} ${y0}H${x1}V${y1}H${x0}Z`;
+
+  // ---- side view (curb side; front on the left) ----
+  const sx = m => pad + m * k, sy = m => pad + (H - m) * k;
+  const bot = B.skirtHeight, rr = B.cornerRadius * k, ws = S.windscreen;
+  lit(`M${sx(0)} ${sy(bot)} V${sy(ws.bottom)} L${sx(ws.rake)} ${sy(H) + rr} Q${sx(ws.rake)} ${sy(H)} ${sx(ws.rake) + rr} ${sy(H)}
+       H${sx(L) - rr} Q${sx(L)} ${sy(H)} ${sx(L)} ${sy(H) + rr} V${sy(bot)}`, full);
+  // body bottom, broken by the wheel arches
+  const W = S.wheels, archR = W.radius + W.archClearance;
+  let bx = 0, bottom = '';
+  for (const ax of [...W.axles].sort((a, b) => a - b)) {
+    bottom += `M${sx(bx)} ${sy(bot)} H${sx(ax - archR)} A${archR * k} ${archR * k} 0 0 1 ${sx(ax + archR)} ${sy(bot)}`;
+    bx = ax + archR;
+  }
+  lit(bottom + `M${sx(bx)} ${sy(bot)} H${sx(L)}`, full);
+  lit(`M${sx(ws.rake * (ws.bottom / H))} ${sy(ws.bottom)} H${sx(0.25)}`, full);           // windscreen bottom edge
+  for (const [a, b] of windowPanes()) lit(rect(sx(a), sy(S.sideWindows.top), sx(b), sy(S.sideWindows.beltLine)), full);
+  for (const d of S.doors) {
+    const top = S.sideWindows.top;
+    lit(rect(sx(d.from), sy(top), sx(d.to), sy(bot + 0.05)), full);
+    for (let i = 1; i < d.leaves; i++) lit(`M${sx(d.from + (d.to - d.from) * i / d.leaves)} ${sy(top)} V${sy(bot + 0.05)}`, full);
+  }
+  lit(`M${sx(L - 0.05)} ${sy(S.rearWindow.top)} V${sy(S.rearWindow.bottom)}`, full);
+  for (const ax of W.axles) {
+    const cx = sx(ax), cy = sy(W.radius), r = W.radius * k;
+    lit(`M${cx - r} ${cy} A${r} ${r} 0 1 0 ${cx + r} ${cy} A${r} ${r} 0 1 0 ${cx - r} ${cy}`, false);
+    lit(`M${cx - r * .35} ${cy} A${r * .35} ${r * .35} 0 1 0 ${cx + r * .35} ${cy} A${r * .35} ${r * .35} 0 1 0 ${cx - r * .35} ${cy}`, false);
+    for (let i = 0; i < W.spokes; i++) {
+      const t = i * 2 * Math.PI / W.spokes;
+      faint(`M${cx + Math.cos(t) * r * .35} ${cy + Math.sin(t) * r * .35} L${cx + Math.cos(t) * r * .92} ${cy + Math.sin(t) * r * .92}`, 1.4);
+    }
+  }
+  // seats seen through the body, and the floor
+  faint(`M${sx(0.2)} ${sy(B.floorHeight)} H${sx(L - 0.2)}`);
+  const St = S.seats;
+  for (const x of St.rowsAt) faint(`M${sx(x)} ${sy(B.floorHeight + St.seatHeight)} H${sx(x + St.seatDepth)} L${sx(x + St.seatDepth + 0.05)} ${sy(B.floorHeight + St.seatHeight + St.backHeight)}
+                                    M${sx(x + 0.05)} ${sy(B.floorHeight)} V${sy(B.floorHeight + St.seatHeight)}`);
+  label(sx(0), sy(H) - 22, `Side, curb side. ${L} m long, ${H} m high`);
+
+  // ---- top view (front on the left, curb side at the bottom) ----
+  const ty0 = pad + sideH + gap;
+  const tx = m => pad + m * k, tz = m => ty0 + (m + Wd / 2) * k;
+  lit(`M${tx(0) + rr} ${tz(-Wd / 2)} H${tx(L) - rr} Q${tx(L)} ${tz(-Wd / 2)} ${tx(L)} ${tz(-Wd / 2) + rr} V${tz(Wd / 2) - rr}
+       Q${tx(L)} ${tz(Wd / 2)} ${tx(L) - rr} ${tz(Wd / 2)} H${tx(0) + rr} Q${tx(0)} ${tz(Wd / 2)} ${tx(0)} ${tz(Wd / 2) - rr}
+       V${tz(-Wd / 2) + rr} Q${tx(0)} ${tz(-Wd / 2)} ${tx(0) + rr} ${tz(-Wd / 2)}`, full);
+  for (const d of S.doors) lit(`M${tx(d.from)} ${tz(Wd / 2) + 6} H${tx(d.to)}`, full);
+  for (const ax of W.axles) for (const s of [-1, 1]) faint(rect(tx(ax - W.radius), tz(s * W.track / 2) - 0.14 * k, tx(ax + W.radius), tz(s * W.track / 2) + 0.14 * k));
+  faint(rect(tx(0.4), tz(-Wd / 2 + 0.15), tx(1.5), tz(-Wd / 2 + 0.85)));          // driver
+  const seats = seatSpots(), stands = standSpots();
+  for (const [x, z] of seats) faint(rect(tx(x - St.seatDepth / 2), tz(z - St.seatWidth / 2 + 0.03), tx(x + St.seatDepth / 2), tz(z + St.seatWidth / 2 - 0.03)));
+  const riderCol = full ? c.hot : c.signal, rd = 0.08 * k;
+  seats.slice(0, Math.min(load, seats.length)).forEach(([x, z]) => dot(tx(x), tz(z), rd, riderCol));
+  const standing = Math.max(0, load - seats.length);
+  stands.slice(0, standing).forEach(([x, z]) => dot(tx(x), tz(z), rd * 0.8, riderCol));
+  label(tx(0), ty0 - 22, `Top. ${Math.min(load, seats.length)} seated, ${standing} standing, ${load} of ${S.capacity.total}`);
+
+  // ---- front view ----
+  const fx0 = pad + L * k + gap, fy = sy;
+  const fx = m => fx0 + (m + Wd / 2) * k;
+  lit(`M${fx(-Wd / 2)} ${fy(bot)} V${fy(H) + rr} Q${fx(-Wd / 2)} ${fy(H)} ${fx(-Wd / 2) + rr} ${fy(H)} H${fx(Wd / 2) - rr}
+       Q${fx(Wd / 2)} ${fy(H)} ${fx(Wd / 2)} ${fy(H) + rr} V${fy(bot)} Z`, full);
+  lit(rect(fx(-Wd / 2 + 0.12), fy(ws.top - 0.25), fx(Wd / 2 - 0.12), fy(ws.bottom)), full);
+  lit(`M${fx(0)} ${fy(ws.top - 0.25)} V${fy(ws.bottom)}`, full);
+  for (const s of [-1, 1]) faint(rect(fx(s * W.track / 2 - 0.14), fy(W.radius * 2), fx(s * W.track / 2 + 0.14), fy(0)));
+  // dot-matrix sign
+  const sg = S.sign, word = $('route').value.toUpperCase().replace(/[^A-Z]/g, '');
+  const cols = word.length ? word.length * 6 - 1 : 0, fits = cols <= sg.dotsWide;
+  const lit5 = new Set();
+  const off = Math.floor((sg.dotsWide - Math.min(cols, sg.dotsWide)) / 2);
+  [...word].forEach((ch, i) => (FONT[ch] || []).forEach((row, ry) => [...row].forEach((b, rx) => {
+    const col = off + i * 6 + rx; if (b === '1' && col < sg.dotsWide) lit5.add(col + ',' + ry);
+  })));
+  const signW = (sg.dotsWide - 1) * sg.pitch;
+  for (let cx = 0; cx < sg.dotsWide; cx++) for (let ry = 0; ry < sg.dotsHigh; ry++) {
+    const x = fx(-signW / 2 + cx * sg.pitch), y = fy(sg.centreY + ((sg.dotsHigh - 1) / 2 - ry) * sg.pitch), on = lit5.has(cx + ',' + ry);
+    dot(x, y, sg.dot / 2 * k, on ? c.signal : c.brick);
+  }
+  label(fx(-Wd / 2), sy(H) - 22, `Front. ${Wd} m wide`);
+
+  // ---- notes ----
+  const notes = [];
+  notes.push(`Seats drawn ${seats.length}, spec says ${S.capacity.seated}` + (seats.length !== S.capacity.seated ? ' (mismatch)' : ''));
+  notes.push(`Standing room ${stands.length} spots for ${S.capacity.total - S.capacity.seated} riders` + (stands.length < S.capacity.total - S.capacity.seated ? ' (too few)' : ''));
+  notes.push(fits ? `Sign: "${word}" fits (${cols} of ${sg.dotsWide} dots)` : `Sign: "${word}" needs ${cols} dots, the sign has ${sg.dotsWide}`);
+  const bad = [...word].filter(ch => !FONT[ch]);
+  if (bad.length) notes.push(`No dot font yet for ${bad.join(', ')}`);
+  $('notes').innerHTML = notes.map(n => `<span class="${/mismatch|too few|needs|No dot/.test(n) ? 'warn' : ''}">${n}</span>`).join('');
+}
+
+function el(tag, parent, attrs = {}) {
+  const e = document.createElementNS(NS, tag);
+  for (const [a, v] of Object.entries(attrs)) if (v !== null && v !== undefined) e.setAttribute(a, v);
+  parent.appendChild(e); return e;
+}
+
+// ---------- spec loading, re-read every 2 s ----------
+async function loadSpec() {
+  try {
+    const t = await (await fetch('bus_spec.json', { cache: 'no-store' })).text();
+    if (t !== specText) {
+      S = JSON.parse(t); specText = t;
+      loadedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      draw();
+    }
+    $('meta').textContent = `Spec version ${S.version}, read at ${loadedAt}. Edits to bus_spec.json show up here within 2 seconds.`;
+  } catch (e) {
+    $('meta').innerHTML = `<span class="warn">Can't read bus_spec.json: ${e.message}. Fix the file and this page will pick it up.</span>`;
+  }
+}
+for (const id of ['load', 'scheme', 'route']) $(id).addEventListener('input', () => {
+  draw();
+  const u = new URLSearchParams({ load: $('load').value, scheme: $('scheme').value, route: $('route').value });
+  history.replaceState(null, '', '?' + u);
+});
+loadSpec(); setInterval(loadSpec, 2000);
+</script>
+</body>
+</html>

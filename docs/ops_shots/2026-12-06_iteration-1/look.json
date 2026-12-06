@@ -1,0 +1,53 @@
+{
+  "_about": "Rendering settings for the Ops view. Pixel widths are CSS pixels. scene.js and busModel.js read these; no numbers in code.",
+  "version": 1,
+  "lines": {
+    "coreWidth": 1.0,
+    "haloWidth": 2.6,
+    "haloOpacity": 0.85,
+    "coreTokenByState": {
+      "idle": "paper",
+      "stress": "hot"
+    }
+  },
+  "bloom": {
+    "strength": 0.55,
+    "radius": 0.25,
+    "threshold": 0.36,
+    "resolutionScale": 0.35,
+    "nearDistance": 40,
+    "farDistance": 700,
+    "nearFactor": 0.22
+  },
+  "depthFade": {
+    "near": 40,
+    "far": 600,
+    "minOpacity": 0.15
+  },
+  "riders": {
+    "dotSize": 0.16,
+    "seatedToken": "signal",
+    "standingToken": "signal",
+    "fullToken": "hot"
+  },
+  "inspect": {
+    "secondsPerTurn": 40,
+    "resumeAfterDragMs": 3000,
+    "fps": 30,
+    "restAngleDeg": 35
+  },
+  "motion": {
+    "drawInMs": 1200,
+    "cameraGlideMs": 650,
+    "panelInMs": 200,
+    "pressMs": 120,
+    "easeOut": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "easeInOut": "cubic-bezier(0.77, 0, 0.175, 1)",
+    "leftBehindBurstMs": 2000
+  },
+  "shots": {
+    "width": 1600,
+    "height": 1000,
+    "load": 35
+  }
+}

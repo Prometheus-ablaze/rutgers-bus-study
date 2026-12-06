@@ -1,0 +1,575 @@
+{
+ "run": {
+  "simulatedMs": 4688,
+  "events": 219773,
+  "people": 29195,
+  "strandedAtEnd": 0
+ },
+ "demand": {
+  "studentsWithClasses": 29195,
+  "residents": 11696,
+  "trips": 83153,
+  "otherRiderTrips": 7559,
+  "walkTrips": 30862,
+  "busTrips": 52291,
+  "busShare": 0.629,
+  "transfers": 6489
+ },
+ "riders": {
+  "boardings": 51870,
+  "meanWaitMin": 10.5,
+  "p90WaitMin": 25,
+  "p99WaitMin": 30.6,
+  "meanInVehicleMin": 12.2,
+  "meanJourneyMin": 32.1,
+  "passups": 51521,
+  "ridersLeftBehind": 23473,
+  "abandonedToWalk": 6247
+ },
+ "classes": {
+  "tripsToClass": 42349,
+  "lateTrips": 11382,
+  "lateShare": 0.269,
+  "meanLatenessMin": 20.9,
+  "p90LatenessMin": 64.7,
+  "studentsLateAtLeastOnce": 10742,
+  "studentsLateShare": 0.368,
+  "bySegment": {
+   "from home": {
+    "trips": 33245,
+    "busShare": 0.646,
+    "lateShare": 0.332,
+    "meanLateMin": 20.7
+   },
+   "other campus, gap 36-60 min": {
+    "trips": 1417,
+    "busShare": 0.995,
+    "lateShare": 0.164,
+    "meanLateMin": 29
+   },
+   "other campus, gap <=35 min": {
+    "trips": 421,
+    "busShare": 0.979,
+    "lateShare": 0.254,
+    "meanLateMin": 16.8
+   },
+   "other campus, gap >60 min": {
+    "trips": 3294,
+    "busShare": 0.988,
+    "lateShare": 0.002,
+    "meanLateMin": 10.5
+   },
+   "same campus, gap 36-60 min": {
+    "trips": 889,
+    "busShare": 0.067,
+    "lateShare": 0,
+    "meanLateMin": 0
+   },
+   "same campus, gap <=35 min": {
+    "trips": 1549,
+    "busShare": 0.126,
+    "lateShare": 0.006,
+    "meanLateMin": 3
+   },
+   "same campus, gap >60 min": {
+    "trips": 1534,
+    "busShare": 0.102,
+    "lateShare": 0,
+    "meanLateMin": 0
+   }
+  }
+ },
+ "service": {
+  "vehiclesUsed": 92,
+  "peakVehicles": 57,
+  "vehicleHours": 736.7,
+  "vehicleKmApprox": 13324,
+  "holdingHours": 16.2,
+  "otpAtTimepoints": {
+   "early": 0,
+   "onTime": 0.6,
+   "late": 0.4
+  },
+  "otherStops": {
+   "early": 0.099,
+   "late": 0.442
+  }
+ },
+ "routes": {
+  "A": {
+   "vehicles": 8,
+   "boardings": 6220,
+   "passups": 8300,
+   "maxLoad": 70,
+   "avgLoadFactor": 0.235,
+   "headwayCV_peak": 0.665,
+   "bunchingShare_peak": 0.11,
+   "meanHeadwayMin_peak": 6.6
+  },
+  "B": {
+   "vehicles": 12,
+   "boardings": 5931,
+   "passups": 3751,
+   "maxLoad": 70,
+   "avgLoadFactor": 0.152,
+   "headwayCV_peak": 0.747,
+   "bunchingShare_peak": 0.163,
+   "meanHeadwayMin_peak": 3.6
+  },
+  "BL": {
+   "vehicles": 4,
+   "boardings": 3131,
+   "passups": 2484,
+   "maxLoad": 70,
+   "avgLoadFactor": 0.2,
+   "headwayCV_peak": 0.614,
+   "bunchingShare_peak": 0.158,
+   "meanHeadwayMin_peak": 12.5
+  },
+  "C": {
+   "vehicles": 2,
+   "boardings": 1168,
+   "passups": 70,
+   "maxLoad": 70,
+   "avgLoadFactor": 0.095,
+   "headwayCV_peak": 0.164,
+   "bunchingShare_peak": 0,
+   "meanHeadwayMin_peak": 11.9
+  },
+  "EE": {
+   "vehicles": 12,
+   "boardings": 7135,
+   "passups": 5311,
+   "maxLoad": 70,
+   "avgLoadFactor": 0.166,
+   "headwayCV_peak": 0.802,
+   "bunchingShare_peak": 0.205,
+   "meanHeadwayMin_peak": 5.4
+  },
+  "F": {
+   "vehicles": 8,
+   "boardings": 3372,
+   "passups": 2466,
+   "maxLoad": 70,
+   "avgLoadFactor": 0.135,
+   "headwayCV_peak": 0.624,
+   "bunchingShare_peak": 0.152,
+   "meanHeadwayMin_peak": 6.1
+  },
+  "H": {
+   "vehicles": 8,
+   "boardings": 5433,
+   "passups": 6581,
+   "maxLoad": 70,
+   "avgLoadFactor": 0.173,
+   "headwayCV_peak": 0.813,
+   "bunchingShare_peak": 0.111,
+   "meanHeadwayMin_peak": 7.7
+  },
+  "LBX": {
+   "vehicles": 4,
+   "boardings": 1488,
+   "passups": 193,
+   "maxLoad": 70,
+   "avgLoadFactor": 0.094,
+   "headwayCV_peak": 0.24,
+   "bunchingShare_peak": 0,
+   "meanHeadwayMin_peak": 6
+  },
+  "LX": {
+   "vehicles": 19,
+   "boardings": 9007,
+   "passups": 11836,
+   "maxLoad": 70,
+   "avgLoadFactor": 0.176,
+   "headwayCV_peak": 1.022,
+   "bunchingShare_peak": 0.264,
+   "meanHeadwayMin_peak": 3
+  },
+  "REXB": {
+   "vehicles": 7,
+   "boardings": 4436,
+   "passups": 5296,
+   "maxLoad": 70,
+   "avgLoadFactor": 0.277,
+   "headwayCV_peak": 0.539,
+   "bunchingShare_peak": 0.085,
+   "meanHeadwayMin_peak": 10.3
+  },
+  "REXL": {
+   "vehicles": 8,
+   "boardings": 4549,
+   "passups": 5233,
+   "maxLoad": 70,
+   "avgLoadFactor": 0.251,
+   "headwayCV_peak": 0.724,
+   "bunchingShare_peak": 0.164,
+   "meanHeadwayMin_peak": 7.9
+  }
+ },
+ "boardingsByHour": [
+  {
+   "hour": 6,
+   "boardings": 52
+  },
+  {
+   "hour": 7,
+   "boardings": 592
+  },
+  {
+   "hour": 8,
+   "boardings": 2628
+  },
+  {
+   "hour": 9,
+   "boardings": 2447
+  },
+  {
+   "hour": 10,
+   "boardings": 3553
+  },
+  {
+   "hour": 11,
+   "boardings": 5366
+  },
+  {
+   "hour": 12,
+   "boardings": 2593
+  },
+  {
+   "hour": 13,
+   "boardings": 7388
+  },
+  {
+   "hour": 14,
+   "boardings": 1082
+  },
+  {
+   "hour": 15,
+   "boardings": 8462
+  },
+  {
+   "hour": 16,
+   "boardings": 714
+  },
+  {
+   "hour": 17,
+   "boardings": 7440
+  },
+  {
+   "hour": 18,
+   "boardings": 997
+  },
+  {
+   "hour": 19,
+   "boardings": 4770
+  },
+  {
+   "hour": 20,
+   "boardings": 1386
+  },
+  {
+   "hour": 21,
+   "boardings": 1643
+  },
+  {
+   "hour": 22,
+   "boardings": 634
+  },
+  {
+   "hour": 23,
+   "boardings": 123
+  }
+ ],
+ "stops": [
+  {
+   "stop": "The Yard",
+   "campus": "College Ave",
+   "boardings": 7729,
+   "meanWaitMin": 6.3,
+   "p90WaitMin": 14.9
+  },
+  {
+   "stop": "College Hall",
+   "campus": "Cook/Douglass",
+   "boardings": 6630,
+   "meanWaitMin": 14.2,
+   "p90WaitMin": 25
+  },
+  {
+   "stop": "Student Activities Center (NB)",
+   "campus": "College Ave",
+   "boardings": 5832,
+   "meanWaitMin": 12.7,
+   "p90WaitMin": 25
+  },
+  {
+   "stop": "Livingston Student Center",
+   "campus": "Livingston",
+   "boardings": 5155,
+   "meanWaitMin": 7.9,
+   "p90WaitMin": 21.3
+  },
+  {
+   "stop": "Quads",
+   "campus": "Livingston",
+   "boardings": 4676,
+   "meanWaitMin": 8.6,
+   "p90WaitMin": 20.7
+  },
+  {
+   "stop": "Hill Center (SB)",
+   "campus": "Busch",
+   "boardings": 3678,
+   "meanWaitMin": 14.7,
+   "p90WaitMin": 25
+  },
+  {
+   "stop": "Busch Student Center",
+   "campus": "Busch",
+   "boardings": 3362,
+   "meanWaitMin": 8.5,
+   "p90WaitMin": 22.4
+  },
+  {
+   "stop": "Stadium West Lot",
+   "campus": "Busch",
+   "boardings": 2987,
+   "meanWaitMin": 10.8,
+   "p90WaitMin": 25
+  },
+  {
+   "stop": "Allison Road Classrooms",
+   "campus": "Busch",
+   "boardings": 2976,
+   "meanWaitMin": 6.1,
+   "p90WaitMin": 13.7
+  },
+  {
+   "stop": "Lipman Hall",
+   "campus": "Cook/Douglass",
+   "boardings": 2640,
+   "meanWaitMin": 5.4,
+   "p90WaitMin": 12.5
+  },
+  {
+   "stop": "Livingston Plaza",
+   "campus": "Livingston",
+   "boardings": 2071,
+   "meanWaitMin": 4.7,
+   "p90WaitMin": 11.1
+  },
+  {
+   "stop": "Hill Center (NB)",
+   "campus": "Busch",
+   "boardings": 1991,
+   "meanWaitMin": 7.9,
+   "p90WaitMin": 23.2
+  },
+  {
+   "stop": "Gibbons",
+   "campus": "Cook/Douglass",
+   "boardings": 1938,
+   "meanWaitMin": 10.3,
+   "p90WaitMin": 24.4
+  },
+  {
+   "stop": "Science Building",
+   "campus": "Busch",
+   "boardings": 1753,
+   "meanWaitMin": 13.9,
+   "p90WaitMin": 25
+  },
+  {
+   "stop": "College Avenue Student Center",
+   "campus": "College Ave",
+   "boardings": 1545,
+   "meanWaitMin": 5.9,
+   "p90WaitMin": 14.6
+  },
+  {
+   "stop": "Red Oak Lane",
+   "campus": "Cook/Douglass",
+   "boardings": 1128,
+   "meanWaitMin": 5.7,
+   "p90WaitMin": 12.6
+  },
+  {
+   "stop": "Werblin Recreation Center",
+   "campus": "Busch",
+   "boardings": 697,
+   "meanWaitMin": 15.4,
+   "p90WaitMin": 25
+  },
+  {
+   "stop": "Henderson",
+   "campus": "Cook/Douglass",
+   "boardings": 663,
+   "meanWaitMin": 4.8,
+   "p90WaitMin": 11.5
+  },
+  {
+   "stop": "Jersey Mike's Arena",
+   "campus": "Livingston",
+   "boardings": 460,
+   "meanWaitMin": 9.1,
+   "p90WaitMin": 20.5
+  },
+  {
+   "stop": "Biel Road",
+   "campus": "Cook/Douglass",
+   "boardings": 137,
+   "meanWaitMin": 4.8,
+   "p90WaitMin": 10
+  },
+  {
+   "stop": "Rodkin",
+   "campus": "Busch",
+   "boardings": 69,
+   "meanWaitMin": 14.1,
+   "p90WaitMin": 20.2
+  }
+ ],
+ "worstPassups": [
+  {
+   "stop": "The Yard",
+   "hour": 15,
+   "passups": 3354
+  },
+  {
+   "stop": "Student Activities Center (NB)",
+   "hour": 15,
+   "passups": 3006
+  },
+  {
+   "stop": "College Hall",
+   "hour": 17,
+   "passups": 2848
+  },
+  {
+   "stop": "College Hall",
+   "hour": 15,
+   "passups": 2271
+  },
+  {
+   "stop": "Student Activities Center (NB)",
+   "hour": 17,
+   "passups": 2145
+  },
+  {
+   "stop": "The Yard",
+   "hour": 13,
+   "passups": 1881
+  },
+  {
+   "stop": "Quads",
+   "hour": 15,
+   "passups": 1863
+  },
+  {
+   "stop": "Livingston Student Center",
+   "hour": 13,
+   "passups": 1772
+  },
+  {
+   "stop": "Student Activities Center (NB)",
+   "hour": 11,
+   "passups": 1578
+  },
+  {
+   "stop": "Quads",
+   "hour": 13,
+   "passups": 1558
+  },
+  {
+   "stop": "College Hall",
+   "hour": 13,
+   "passups": 1284
+  },
+  {
+   "stop": "Student Activities Center (NB)",
+   "hour": 13,
+   "passups": 1126
+  }
+ ],
+ "calibration": {
+  "meanDwellSecByRouteStop": {
+   "H|1": 12,
+   "BL|17": 26,
+   "LX|19": 20,
+   "EE|8": 18,
+   "EE|10": 23,
+   "LX|20": 24,
+   "H|0": 23,
+   "BL|19": 20,
+   "H|3": 27,
+   "BL|20": 30,
+   "EE|22": 0,
+   "H|6": 21,
+   "EE|14": 19,
+   "H|8": 11,
+   "BL|1": 16,
+   "H|10": 32,
+   "EE|13": 8,
+   "LX|8": 9,
+   "BL|4": 3,
+   "BL|6": 30,
+   "H|9": 19,
+   "LX|10": 35,
+   "BL|2": 20,
+   "EE|11": 3,
+   "LX|9": 18,
+   "EE|12": 16,
+   "BL|5": 17,
+   "H|7": 10,
+   "EE|16": 32,
+   "EE|15": 25,
+   "LX|18": 22,
+   "EE|21": 0,
+   "EE|9": 17,
+   "F|14": 14,
+   "REXB|14": 22,
+   "REXL|14": 22,
+   "A|8": 9,
+   "B|19": 16,
+   "REXB|13": 23,
+   "F|13": 21,
+   "REXL|13": 26,
+   "B|20": 26,
+   "A|10": 41,
+   "REXB|15": 41,
+   "F|15": 15,
+   "A|9": 30,
+   "REXL|15": 39,
+   "F|9": 18,
+   "B|2": 18,
+   "A|6": 17,
+   "REXB|2": 32,
+   "B|0": 19,
+   "F|10": 27,
+   "A|2": 21,
+   "REXB|0": 23,
+   "REXL|18": 38,
+   "REXB|3": 19,
+   "B|1": 20,
+   "A|5": 24,
+   "REXL|19": 32,
+   "B|18": 13,
+   "A|1": 27,
+   "A|7": 12,
+   "C|6": 26,
+   "C|2": 11,
+   "C|0": 12,
+   "C|3": 19,
+   "LBX|18": 8,
+   "LBX|19": 22,
+   "LBX|0": 18,
+   "LBX|2": 13
+  }
+ },
+ "scenario": {
+  "name": "livingston_busch_direct",
+  "description": "Network change example: new peak shuttle Livingston Plaza <-> Allison Road every 6 min, 8:00-18:00"
+ },
+ "seeds": 1
+}

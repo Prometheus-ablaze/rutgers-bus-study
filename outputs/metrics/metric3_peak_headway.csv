@@ -1,0 +1,2 @@
+system,name,date,routes_with_peak_service,median_route_headway,departure_weighted_headway,share_routes_le_10min,worst_route_max_gap
+rutgers,Rutgers-New Brunswick,2026-12-09,12,8.0,7.2,0.583,35.0
