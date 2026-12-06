@@ -1,0 +1,15 @@
+{
+ "system": "uga",
+ "guide": "engine/docs/guides/download_raw_data.md",
+ "files": {
+  "gtfs/f-uga_ga_us_2026-12-03_931e282b.zip": {
+   "source": "Transitland feed f-uga~ga~us, operator URL https://passio3.com/uga/passioTransit/gtfs/google_transit.zip",
+   "fetched_by": "engine/adapters/gtfs/fetch_gtfs.py download f-uga~ga~us",
+   "required_for": [
+    "network_study"
+   ],
+   "bytes": 203123,
+   "sha256": "d70c29d60fd65e3b77e229cfbff1630b16cd6363ee875dc212bf327827234a58"
+  }
+ }
+}

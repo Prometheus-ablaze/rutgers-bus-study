@@ -1,0 +1,10 @@
+# Settings for one transit system. Read through engine/paths.py (system_config). Split from config/systems.yaml.
+# Comparison system: candidate found on Transitland, downloaded 2026-12-03, normal weekday service on 2026-12-09.
+# Still needs hub, osm_campuses and (for town-wide systems) a route filter before the network study can run.
+id: michigan
+key: michigan   # short name used in older commands and in output file names
+name: University of Michigan (Blue Bus)
+static_feed: f-dps2w-universityofmichigantransitservices
+rt_feed: f-dps2w-universityofmichigantransitservices~rt
+analysis_date: 2026-12-09
+model: university-operated, multi-campus (Central, North, Medical)

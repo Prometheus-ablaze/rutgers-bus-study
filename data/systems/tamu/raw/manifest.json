@@ -1,0 +1,15 @@
+{
+ "system": "tamu",
+ "guide": "engine/docs/guides/download_raw_data.md",
+ "files": {
+  "gtfs/f-tamu_tx_us_2026-12-03_b97a8df9.zip": {
+   "source": "Transitland feed f-tamu~tx~us, operator URL https://transport.tamu.edu/webFS/gtfs/google_transit.zip",
+   "fetched_by": "engine/adapters/gtfs/fetch_gtfs.py download f-tamu~tx~us",
+   "required_for": [
+    "network_study"
+   ],
+   "bytes": 1086421,
+   "sha256": "97e565f447be3985d6fd4d78e5bec35e825f352f01e505d51e78a40f2ba37f0a"
+  }
+ }
+}

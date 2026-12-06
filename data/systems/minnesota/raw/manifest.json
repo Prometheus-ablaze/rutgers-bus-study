@@ -1,0 +1,15 @@
+{
+ "system": "minnesota",
+ "guide": "engine/docs/guides/download_raw_data.md",
+ "files": {
+  "gtfs/f-9zvxy-universityofminnesota_2026-12-03_a39fcb4b.zip": {
+   "source": "Transitland feed f-9zvxy-universityofminnesota, operator URL https://data.peaktransit.com/staticgtfs/88/gtfs.zip",
+   "fetched_by": "engine/adapters/gtfs/fetch_gtfs.py download f-9zvxy-universityofminnesota",
+   "required_for": [
+    "network_study"
+   ],
+   "bytes": 112438,
+   "sha256": "368e9f839fc9902689fa00191a87789df761ccb17b13750c389f8c2ea411d8df"
+  }
+ }
+}

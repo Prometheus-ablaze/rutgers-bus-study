@@ -1,0 +1,9 @@
+# Settings for one transit system. Read through engine/paths.py (system_config). Split from config/systems.yaml.
+# Comparison system: candidate found on Transitland, downloaded 2026-12-03, normal weekday service on 2026-12-09.
+# Still needs hub, osm_campuses and (for town-wide systems) a route filter before the network study can run.
+id: ncsu
+key: ncsu   # short name used in older commands and in output file names
+name: NC State Wolfline
+static_feed: f-dq259-ncsu~wolfline~nc~us
+analysis_date: 2026-12-09
+model: university-operated, two campuses (Main, Centennial)

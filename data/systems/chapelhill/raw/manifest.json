@@ -1,0 +1,15 @@
+{
+ "system": "chapelhill",
+ "guide": "engine/docs/guides/download_raw_data.md",
+ "files": {
+  "gtfs/f-dnru-chapel_hill_transit_nc_us_2026-12-03_0ce5fbb1.zip": {
+   "source": "Transitland feed f-dnru-chapel~hill~transit~nc~us, operator URL http://mychtransit.org/gtfs",
+   "fetched_by": "engine/adapters/gtfs/fetch_gtfs.py download f-dnru-chapel~hill~transit~nc~us",
+   "required_for": [
+    "network_study"
+   ],
+   "bytes": 602972,
+   "sha256": "7efd3330b49acf9d5167f38001718e7be0d7ed931257e189e94f39dcaae73e2c"
+  }
+ }
+}

@@ -1,6 +1,5 @@
 .env
 .venv/
-data/raw/
 __pycache__/
 *.pyc
 .env.*
@@ -9,3 +8,8 @@ __pycache__/
 .wrangler/
 node_modules/
 .vercel/
+data/systems/*/raw/**
+!data/systems/*/raw/*/
+!data/systems/*/raw/manifest.json
+!data/systems/*/raw/gtfs/download_log.jsonl
+dist/

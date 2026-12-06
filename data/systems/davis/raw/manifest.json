@@ -1,0 +1,15 @@
+{
+ "system": "davis",
+ "guide": "engine/docs/guides/download_raw_data.md",
+ "files": {
+  "gtfs/f-9qc7-unitransdavis_2026-12-03_f3ddbf26.zip": {
+   "source": "Transitland feed f-9qc7-unitransdavis, operator URL https://unitrans.ucdavis.edu/media/gtfs/Unitrans_GTFS.zip",
+   "fetched_by": "engine/adapters/gtfs/fetch_gtfs.py download f-9qc7-unitransdavis",
+   "required_for": [
+    "network_study"
+   ],
+   "bytes": 411707,
+   "sha256": "396acc9f867d1cca49870eeeda1d5c74a9c8092578dc8eebb2fdf6045b0cc290"
+  }
+ }
+}

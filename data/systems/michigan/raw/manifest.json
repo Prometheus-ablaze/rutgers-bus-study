@@ -1,0 +1,15 @@
+{
+ "system": "michigan",
+ "guide": "engine/docs/guides/download_raw_data.md",
+ "files": {
+  "gtfs/f-dps2w-universityofmichigantransitservices_2026-12-03_ee556a64.zip": {
+   "source": "Transitland feed f-dps2w-universityofmichigantransitservices, operator URL https://webapps.fo.umich.edu/transit_uploads/google_transit.zip",
+   "fetched_by": "engine/adapters/gtfs/fetch_gtfs.py download f-dps2w-universityofmichigantransitservices",
+   "required_for": [
+    "network_study"
+   ],
+   "bytes": 1120764,
+   "sha256": "9f11db4eb4e3859c7e0dbbc8a175b18bcbec29497b13863edb045f94a6406df2"
+  }
+ }
+}

@@ -1,0 +1,29 @@
+# Settings for one transit system. Read through engine/paths.py (system_config). Split from config/systems.yaml.
+id: rutgers-nb
+key: rutgers   # short name used in older commands and in output file names
+name: Rutgers-New Brunswick
+static_feed: f-rutgers~nj
+rt_feed: f-rutgers~nj~rt
+rt_vehicle_positions: https://rutgers.tripshot.com/v1/gtfs/realtime/vehiclePosition   # TripShot, not Passio
+rt_trip_updates: https://rutgers.tripshot.com/v1/gtfs/realtime/tripUpdate
+hub: {name: College Ave Student Center, stop_name: College Avenue Student Center}   # point taken from the GTFS stop
+osm_campuses:            # T4: OpenStreetMap campus areas
+  College Ave: way/182590138
+  Busch: way/186352183
+  Livingston: way/262284508
+  Cook/Douglass: relation/10996236   # OSM and the DOTS map treat Cook/Douglass as one area
+campus_split:
+  Cook/Douglass: [Cook, Douglass]
+stop_campus_overrides:   # assumption to verify: Cook vs Douglass side of the combined area
+  Red Oak Lane: Cook
+  Lipman Hall: Cook
+  Biel Road: Cook
+  Henderson: Cook
+  College Hall: Douglass
+  Gibbons: Douglass
+  HELIX H-1: Off-campus   # downtown health-sciences building; HLX is a medical shuttle, not a campus link
+hub_buffer_m: 400
+passing_period_min: 15   # assumption to verify
+region_bbox: [40.46, -74.50, 40.56, -74.40]   # New Brunswick/Piscataway; drops Newark and Camden routes
+analysis_date: 2026-12-09   # fall 2026 teaching Wednesday (Mon-Wed pattern, 1,482 trips). Feed past Dec 22 is a rolled-forward projection. Set null to auto-pick
+gtfs_zip: f-rutgers_nj_2026-12-03_d8ac8756.zip   # pinned feed the simulation and 3D map are built from (was in build_data.py and make_geo.py)

@@ -1,0 +1,15 @@
+{
+ "system": "ncsu",
+ "guide": "engine/docs/guides/download_raw_data.md",
+ "files": {
+  "gtfs/f-dq259-ncsu_wolfline_nc_us_2026-12-03_56fac797.zip": {
+   "source": "Transitland feed f-dq259-ncsu~wolfline~nc~us, operator URL https://passio3.com/ncstateuni/passioTransit/gtfs/google_transit.zip",
+   "fetched_by": "engine/adapters/gtfs/fetch_gtfs.py download f-dq259-ncsu~wolfline~nc~us",
+   "required_for": [
+    "network_study"
+   ],
+   "bytes": 237457,
+   "sha256": "ea63f7a0e4d4fed02104bef9a287f82925ed2d1860a031fd0cc12e8b668d330e"
+  }
+ }
+}

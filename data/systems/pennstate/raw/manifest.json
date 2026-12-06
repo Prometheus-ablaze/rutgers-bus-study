@@ -1,0 +1,15 @@
+{
+ "system": "pennstate",
+ "guide": "engine/docs/guides/download_raw_data.md",
+ "files": {
+  "gtfs/f-dr28-wwwcatabuscom_2026-12-03_01e43868.zip": {
+   "source": "Transitland feed f-dr28-wwwcatabuscom, operator URL https://catabus.com/wp-content/uploads/google_transit.zip",
+   "fetched_by": "engine/adapters/gtfs/fetch_gtfs.py download f-dr28-wwwcatabuscom",
+   "required_for": [
+    "network_study"
+   ],
+   "bytes": 1045607,
+   "sha256": "57c569edfa157149b2a5991a2abef75954b689af058c5488a411c50957820127"
+  }
+ }
+}

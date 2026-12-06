@@ -1,0 +1,135 @@
+{
+ "system": "rutgers-nb",
+ "guide": "engine/docs/guides/download_raw_data.md",
+ "files": {
+  "buildings/dcs_building_codes.html": {
+   "source": "Rutgers building-code table saved as HTML; not read by any script",
+   "fetched_by": "by hand",
+   "required_for": [],
+   "bytes": 7893,
+   "sha256": "6829171d7fcb523c581151a034b224dcbf99e175a9a73c47d741dcda4efcb233"
+  },
+  "buildings/math_tbl1_buildings.html": {
+   "source": "Rutgers building-code table saved as HTML; not read by any script",
+   "fetched_by": "by hand",
+   "required_for": [],
+   "bytes": 9950,
+   "sha256": "6867a2a6a941171be96df2811980f6a703a98fdc9ee91e3f3ffcd25a830e633c"
+  },
+  "buildings/rutgers_building_list.json": {
+   "source": "Rutgers ArcGIS layer Completed_Rutgers_Building_List, all features as JSON (no URL in code; see the guide, step 4)",
+   "fetched_by": "by hand",
+   "required_for": [
+    "build_data"
+   ],
+   "bytes": 423688,
+   "sha256": "9b4f835d17143f95c16755def63a9175603a43c68e8ec76cbb1a7d1a03c006e3"
+  },
+  "gtfs/f-rutgers_nj_2026-12-03_d8ac8756.zip": {
+   "source": "Transitland feed f-rutgers~nj, operator URL https://rutgers.tripshot.com/v1/gtfs.zip",
+   "fetched_by": "engine/adapters/gtfs/fetch_gtfs.py download f-rutgers~nj",
+   "required_for": [
+    "build_data",
+    "make_geo"
+   ],
+   "bytes": 7788384,
+   "sha256": "b8750aae7f9c68d347ef71c28bf0c18d67e673c6649b377ee126f17b7b1b2d80"
+  },
+  "gtfs/f-rutgers_nj_2026-12-05_32d23c35.zip": {
+   "source": "Transitland feed f-rutgers~nj, operator URL https://rutgers.tripshot.com/v1/gtfs.zip",
+   "fetched_by": "engine/adapters/gtfs/fetch_gtfs.py download f-rutgers~nj",
+   "required_for": [
+    "compare_rt",
+    "network_study"
+   ],
+   "bytes": 7788146,
+   "sha256": "50b591e15bada862f2df41642b03dffa7613eb092e3e45b20e5cdabef1e90861"
+  },
+  "osm/housing_geom.json": {
+   "source": "POST https://overpass-api.de/api/interpreter, data=[out:json][timeout:180];(way[\"building\"~\"dormitory|residential|apartments|house\"](40.470,-74.485,40.535,-74.415););out tags geom;",
+   "fetched_by": "engine/build/build_data.py (if missing)",
+   "required_for": [
+    "build_data"
+   ],
+   "bytes": 2950694,
+   "sha256": "4b45359520ef02d0742d6ccdb9733a7bec3bef463e68822029c9dbf3eadae39a"
+  },
+  "osm/relation_10996236.json": {
+   "source": "GET https://api.openstreetmap.org/api/0.6/relation/10996236/full.json",
+   "fetched_by": "engine/adapters/places/campus_geometry.py rutgers-nb",
+   "required_for": [
+    "campus_geometry"
+   ],
+   "bytes": 23318,
+   "sha256": "7ab99cb7d607683689f3e3a6751ecdbd53991354b26a4ff3b1360d5e7eb8d970"
+  },
+  "osm/relation_3573901.json": {
+   "source": "GET https://api.openstreetmap.org/api/0.6/relation/3573901/full.json",
+   "fetched_by": "engine/adapters/places/campus_geometry.py rutgers-nb",
+   "required_for": [
+    "campus_geometry"
+   ],
+   "bytes": 31947,
+   "sha256": "ca582fc54c9477e6821d4ae2c7af6a9472323620c4c244f7a613d82518c59f14"
+  },
+  "osm/relation_6964587.json": {
+   "source": "GET https://api.openstreetmap.org/api/0.6/relation/6964587/full.json",
+   "fetched_by": "engine/adapters/places/campus_geometry.py rutgers-nb",
+   "required_for": [
+    "campus_geometry"
+   ],
+   "bytes": 32024,
+   "sha256": "20b4d9c368635aabdc5e34a9ce4c608720a395130639e504912f59ddfed85f16"
+  },
+  "osm/residential_buildings.json": {
+   "source": "OpenStreetMap residential buildings; not read by any script",
+   "fetched_by": "unknown",
+   "required_for": [],
+   "bytes": 150595,
+   "sha256": "f893ae74c91b6749625042c1a5a0edace93b48d846e6c0d9ddd5dc19d5867d99"
+  },
+  "osm/way_182590138.json": {
+   "source": "GET https://api.openstreetmap.org/api/0.6/way/182590138/full.json",
+   "fetched_by": "engine/adapters/places/campus_geometry.py rutgers-nb",
+   "required_for": [
+    "campus_geometry"
+   ],
+   "bytes": 7733,
+   "sha256": "8165ff06b886c9f1f55401f7575d47501324de35fb17b7b7ad075397756116cf"
+  },
+  "osm/way_186352183.json": {
+   "source": "GET https://api.openstreetmap.org/api/0.6/way/186352183/full.json",
+   "fetched_by": "engine/adapters/places/campus_geometry.py rutgers-nb",
+   "required_for": [
+    "campus_geometry"
+   ],
+   "bytes": 16473,
+   "sha256": "86ebb13f873539075c079d20ee37baa6eda002c69b559832a88f45fce7ab25a0"
+  },
+  "osm/way_262284508.json": {
+   "source": "GET https://api.openstreetmap.org/api/0.6/way/262284508/full.json",
+   "fetched_by": "engine/adapters/places/campus_geometry.py rutgers-nb",
+   "required_for": [
+    "campus_geometry"
+   ],
+   "bytes": 26926,
+   "sha256": "acbd6984e0377356e783fe519765229d143305dbaa4295f61b4c0d02f74ac709"
+  },
+  "rt/2026-12-05.bin": {
+   "source": "the user's rt-logger Cloudflare Worker, /export for one New York day (RT_LOGGER_URL, RT_EXPORT_TOKEN in .env)",
+   "fetched_by": "engine/adapters/realtime/fetch_rt_logs.py 2026-12-05",
+   "required_for": [],
+   "bytes": 123261,
+   "sha256": "c685bd9b55eb7d71a7c23fe212656c805afb49d7d48abc642cc13a9a163f715b"
+  },
+  "soc/courses_2026_9_NB.json.gz": {
+   "source": "GET https://classes.rutgers.edu/soc/api/courses.json?year=2026&term=9&campus=NB (stored gzipped)",
+   "fetched_by": "engine/build/build_data.py (if missing)",
+   "required_for": [
+    "build_data"
+   ],
+   "bytes": 935765,
+   "sha256": "996ff9fc3107c28132c123aa5a4d0cb93654a6c4de9d39f85fb538cc87818d84"
+  }
+ }
+}
