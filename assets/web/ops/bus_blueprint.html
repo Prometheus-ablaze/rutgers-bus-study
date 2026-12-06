@@ -48,8 +48,8 @@
   <div class="notes" id="notes"></div>
 </main>
 <script src="palette.js"></script>
-<script>
-'use strict';
+<script type="module">
+import { seatPlaces, standPlaces } from './models.js';
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const NS = 'http://www.w3.org/2000/svg';
@@ -94,23 +94,9 @@ function windowPanes() {
   return panes;
 }
 
-function seatSpots() {   // seat centres in plan: [x, z], front to back, then across
-  const B = S.body, St = S.seats, spots = [];
-  const left0 = -B.width / 2 + 0.1;
-  for (const x of [...St.rowsAt].sort((a, b) => a - b)) {
-    for (let i = 0; i < St.perRow[0]; i++) spots.push([x + St.seatDepth / 2, left0 + St.seatWidth * (i + 0.5)]);
-    for (let i = 0; i < St.perRow[1]; i++) spots.push([x + St.seatDepth / 2, B.width / 2 - 0.1 - St.seatWidth * (St.perRow[1] - i - 0.5)]);
-  }
-  return spots;
-}
-
-function standSpots() {  // aisle first, then door areas, each front to back
-  const B = S.body, St = S.seats, sp = S.standing.spacing, rows = [...St.rowsAt].sort((a, b) => a - b), out = [];
-  for (let x = rows[0] + sp / 2; x < rows[rows.length - 1] + St.seatDepth; x += sp) out.push([x, 0]);
-  for (const d of S.doors) for (let x = d.from + sp / 2; x < d.to; x += sp)
-    for (let z = -B.width / 2 + 0.1 + sp / 2; z < B.width / 2 - 0.1; z += sp) out.push([x, z]);
-  return out.sort((a, b) => a[0] - b[0]);
-}
+// seat and standing places come from models.js, so this sheet and the 3D view always agree
+const seatSpots = () => seatPlaces(S);                            // {x, z, yaw, cushion, back, knee}, in boarding order
+const standSpots = () => standPlaces(S).map(([x, , z]) => [x, z]); // front to back, centre lanes first
 
 // ---------- drawing ----------
 function draw() {
@@ -174,8 +160,11 @@ function draw() {
   // seats seen through the body, and the floor
   faint(`M${sx(0.2)} ${sy(B.floorHeight)} H${sx(L - 0.2)}`);
   const St = S.seats;
-  for (const x of St.rowsAt) faint(`M${sx(x)} ${sy(B.floorHeight + St.seatHeight)} H${sx(x + St.seatDepth)} L${sx(x + St.seatDepth + 0.05)} ${sy(B.floorHeight + St.seatHeight + St.backHeight)}
-                                    M${sx(x + 0.05)} ${sy(B.floorHeight)} V${sy(B.floorHeight + St.seatHeight)}`);
+  for (const p of seatPlaces(S)) {   // cushion and leg of each seat; backs drawn where they face the front
+    const [x0, x1] = p.cushion, top = B.floorHeight + St.seatHeight;
+    faint(`M${sx(x0)} ${sy(top)} H${sx(x1)} M${sx((x0 + x1) / 2)} ${sy(B.floorHeight)} V${sy(top)}`);
+    if (p.yaw === 0) faint(`M${sx(x1)} ${sy(top)} L${sx(x1 + 0.05)} ${sy(top + St.backHeight)}`);
+  }
   label(sx(0), sy(H) - 22, `Side, curb side. ${L} m long, ${H} m high`);
 
   // ---- top view (front on the left, curb side at the bottom) ----
@@ -188,9 +177,13 @@ function draw() {
   for (const ax of W.axles) for (const s of [-1, 1]) faint(rect(tx(ax - W.radius), tz(s * W.track / 2) - 0.14 * k, tx(ax + W.radius), tz(s * W.track / 2) + 0.14 * k));
   faint(rect(tx(0.4), tz(-Wd / 2 + 0.15), tx(1.5), tz(-Wd / 2 + 0.85)));          // driver
   const seats = seatSpots(), stands = standSpots();
-  for (const [x, z] of seats) faint(rect(tx(x - St.seatDepth / 2), tz(z - St.seatWidth / 2 + 0.03), tx(x + St.seatDepth / 2), tz(z + St.seatWidth / 2 - 0.03)));
+  for (const p of seats) {
+    const [a0, a1, b0, b1] = p.cushion, [c0, c1, e0, e1] = p.back;
+    faint(rect(tx(a0 + 0.02), tz(b0 + 0.02), tx(a1 - 0.02), tz(b1 - 0.02)));
+    faint(rect(tx(c0 + 0.02), tz(e0 + 0.02), tx(c1 - 0.02), tz(e1 - 0.02)));
+  }
   const riderCol = full ? c.hot : c.signal, rd = 0.08 * k;
-  seats.slice(0, Math.min(load, seats.length)).forEach(([x, z]) => dot(tx(x), tz(z), rd, riderCol));
+  seats.slice(0, Math.min(load, seats.length)).forEach(({ x, z }) => dot(tx(x), tz(z), rd, riderCol));
   const standing = Math.max(0, load - seats.length);
   stands.slice(0, standing).forEach(([x, z]) => dot(tx(x), tz(z), rd * 0.8, riderCol));
   label(tx(0), ty0 - 22, `Top. ${Math.min(load, seats.length)} seated, ${standing} standing, ${load} of ${S.capacity.total}`);

@@ -33,20 +33,26 @@
     "track": 2.1
   },
   "seats": {
-    "perRow": [2, 2],
-    "aisleWidth": 0.6,
-    "seatWidth": 0.44,
+    "seatWidth": 0.45,
     "seatDepth": 0.45,
     "seatHeight": 0.45,
     "backHeight": 0.5,
-    "rowsAt": [2.0, 2.75, 3.5, 4.25, 7.0, 7.75, 8.5, 9.25, 10.0, 10.75],
-    "_rowsNote": "Front of each row's seat cushion, x in metres. 10 rows x 4 = 40 seats, with a gap at the middle door."
+    "kneeRoom": 0.3,
+    "groups": [
+      { "name": "street front",  "side": "street", "facing": "aisle", "from": 1.9,  "count": 7 },
+      { "name": "street middle", "side": "street", "facing": "aisle", "from": 5.3,  "count": 6 },
+      { "name": "street rear",   "side": "street", "facing": "aisle", "from": 8.3,  "count": 5 },
+      { "name": "curb front",    "side": "curb",   "facing": "aisle", "from": 1.75, "count": 7 },
+      { "name": "curb rear",     "side": "curb",   "facing": "aisle", "from": 7.05, "count": 6 },
+      { "name": "rear bench",    "side": "rear",   "facing": "front", "from": 11.15, "count": 5 }
+    ],
+    "_groupsNote": "Perimeter seating as seen on Rutgers buses (photos, 2026-12-05): sideways seats with their backs to the walls on both sides, facing the aisle; curb-front seats sit over the front wheel. 'from' is the run's front edge (x, m); seats run rearwards at seatWidth each. The rear bench is assumed (no photo shows the rear). How to change this: engine/docs/guides/bus_interior_workflow.md."
   },
   "standing": {
     "spacing": 0.42,
-    "_note": "Standing riders fill the aisle and the door areas on a grid at this spacing, front to back, after all seats are taken."
+    "_note": "Standing riders fill the free floor (not on a seat or in its knee room, not in the driver's cab) on a grid at this spacing, front to back, centre lanes first, after all seats are taken."
   },
-  "capacity": { "seated": 40, "total": 70, "_note": "Total must equal RUSim.DEFAULTS.vehicle.capacity; check_spec.js enforces it." },
+  "capacity": { "seated": 36, "total": 70, "_note": "Total must equal RUSim.DEFAULTS.vehicle.capacity; check_spec.js enforces it." },
   "sign": {
     "dotsWide": 24,
     "dotsHigh": 7,

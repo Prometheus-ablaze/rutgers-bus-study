@@ -194,24 +194,58 @@ function sidePanes(spec) {
   return panes;
 }
 
-function standPoints(spec) {
-  const B = spec.body, SE = spec.seats, sp = spec.standing.spacing, fl = B.floorHeight;
-  const rowBlocks = SE.rowsAt.map((x) => [x - 0.1, x + SE.seatDepth + 0.1]);
+// Seat places from spec.seats.groups. Each group is a run of seats along one wall or a bench across the rear:
+//   { side: 'street' | 'curb' | 'rear', facing: 'aisle' | 'front', from: x of the run's front edge (m), count }
+// 'street'/'curb' runs with facing 'aisle' are sideways seats, back to the wall (as on Rutgers buses);
+// facing 'front' turns a wall run into forward-facing single seats; 'rear' is a forward-facing bench against the rear wall.
+// Returns one place per seat: centre (x, z), yaw for the seated figure (0 = faces the front, -x), cushion and back boxes
+// [x0, x1, z0, z1] in plan, and the knee zone that standing riders keep clear of.
+export function seatPlaces(spec) {
+  const B = spec.body, SE = spec.seats, hw = B.width / 2, wall = 0.08, w = SE.seatWidth, d = SE.seatDepth, knee = SE.kneeRoom ?? 0.3;
   const out = [];
-  for (let x = 0.45; x < B.length - 0.6; x += sp) {
-    const blocked = rowBlocks.some(([a, b]) => x > a && x < b);
-    const lanes = [-sp / 2, sp / 2];
-    if (!blocked) lanes.push(-sp * 1.5, sp * 1.5, -sp * 2.5, sp * 2.5); // open floor: door wells, front, middle gap
-    for (const z of lanes) {
-      if (x < 1.5 && z < -0.4) continue; // driver's cab
-      out.push([x, fl, z]);
+  for (const g of SE.groups) {
+    for (let i = 0; i < g.count; i++) {
+      if (g.side === 'rear') {
+        const x0 = g.from, z = -(g.count * w) / 2 + w * (i + 0.5);
+        out.push({ x: x0 + d * 0.45, z, yaw: 0, group: g.name, cushion: [x0, x0 + d, z - w / 2, z + w / 2], back: [x0 + d - 0.07, x0 + d, z - w / 2, z + w / 2], knee: [x0 - knee, x0, z - w / 2, z + w / 2] });
+        continue;
+      }
+      const sgn = g.side === 'curb' ? 1 : -1, zw = sgn * (hw - wall), zi = sgn * (hw - wall - d);
+      const x = g.from + w * (i + 0.5), [za, zb] = [Math.min(zw, zi), Math.max(zw, zi)];
+      if (g.facing === 'front') {
+        out.push({ x: g.from + d * 0.45 + i * (d + 0.3), z: (zw + zi) / 2, yaw: 0, group: g.name,
+          cushion: [g.from + i * (d + 0.3), g.from + i * (d + 0.3) + d, za, zb], back: [g.from + i * (d + 0.3) + d - 0.07, g.from + i * (d + 0.3) + d, za, zb], knee: [g.from + i * (d + 0.3) - knee, g.from + i * (d + 0.3), za, zb] });
+      } else {
+        const zk = sgn * (hw - wall - d - knee);
+        out.push({ x, z: sgn * (hw - wall - d * 0.6), yaw: -sgn * Math.PI / 2, group: g.name,
+          cushion: [x - w / 2, x + w / 2, za, zb], back: sgn > 0 ? [x - w / 2, x + w / 2, zb - 0.07, zb] : [x - w / 2, x + w / 2, za, za + 0.07],
+          knee: [x - w / 2, x + w / 2, Math.min(zi, zk), Math.max(zi, zk)] });
+      }
     }
   }
-  return out.sort((p, q) => p[0] - q[0] || p[2] - q[2]);
+  return out;
+}
+
+// Standing places: a grid at spec.standing.spacing over the free floor (not on a seat or in front of one, not in the
+// driver's cab or the front door step), front to back, centre lanes first.
+export function standPlaces(spec) {
+  const B = spec.body, sp = spec.standing.spacing, hw = B.width / 2, places = seatPlaces(spec);
+  const inBox = (x, z, [x0, x1, z0, z1]) => x > x0 - 0.05 && x < x1 + 0.05 && z > z0 - 0.05 && z < z1 + 0.05;
+  const lanes = [];
+  for (let z = sp / 2; z < hw - 0.25; z += sp) lanes.push(-z, z);
+  const out = [];
+  for (let x = 1.75; x < B.length - 0.45; x += sp) {
+    for (const z of lanes) {
+      if (places.some((p) => inBox(x, z, p.cushion) || inBox(x, z, p.knee))) continue;
+      out.push([x, B.floorHeight, z]);
+    }
+  }
+  return out.sort((p, q) => p[0] - q[0] || Math.abs(p[2]) - Math.abs(q[2]));
 }
 
 // buildBus(spec, lod): lod 0 full, 1 box + window grid + 12-gon wheels, 2 a single arrow.
 // Anchors: seatAnchors are torso centres 0.3 m above the cushion top (subtract SIT_RISE to get the 'sit' origin);
+// seatAnchors[i][3] is the yaw for the seated figure (rotate about y; 0 = facing the front).
 // standAnchors are feet positions on the floor. Stand anchors run front to back.
 export const SIT_RISE = 0.3;
 
@@ -223,12 +257,9 @@ export function buildBus(spec, lod = 0) {
 
   // anchors (same at every lod)
   const seatAnchors = [];
-  const zs = [];
-  const half = SE.perRow[0];
-  for (let i = 0; i < half; i++) zs.push(-(SE.aisleWidth / 2 + SE.seatWidth * (half - i - 0.5)));
-  for (let i = 0; i < SE.perRow[1]; i++) zs.push(SE.aisleWidth / 2 + SE.seatWidth * (i + 0.5));
-  for (const rx of SE.rowsAt) for (const z of zs) seatAnchors.push([rx + SE.seatDepth / 2, fl + SE.seatHeight + SIT_RISE, z]);
-  const standAnchors = standPoints(spec);
+  const places = seatPlaces(spec);
+  for (const p of places) seatAnchors.push([p.x, fl + SE.seatHeight + SIT_RISE, p.z, p.yaw]); // [x, y, z, yaw of the seated figure]
+  const standAnchors = standPlaces(spec);
 
   const wheelCentres = [];
   for (const ax of W.axles) for (const s of [-1, 1]) wheelCentres.push([ax, W.radius, s * W.track / 2]);
@@ -318,10 +349,10 @@ export function buildBus(spec, lod = 0) {
   // ---- seats: cushion and back as outline boxes ----
   if (full) {
     const top = fl + SE.seatHeight;
-    for (const rx of SE.rowsAt) for (const z of zs) {
-      const w = SE.seatWidth / 2 - 0.02;
-      sSeat.box(rx, top - 0.1, z - w, rx + SE.seatDepth, top, z + w);
-      sSeat.box(rx + SE.seatDepth - 0.07, top, z - w + 0.03, rx + SE.seatDepth, top + SE.backHeight, z + w - 0.03);
+    for (const p of places) {
+      const [a0, a1, b0, b1] = p.cushion, [c0, c1, e0, e1] = p.back, g = 0.02;
+      sSeat.box(a0 + g, top - 0.1, b0 + g, a1 - g, top, b1 - g);
+      sSeat.box(c0 + g, top, e0 + g, c1 - g, top + SE.backHeight, e1 - g);
     }
     parts.driver = buildDriver(spec);
     // sign housing (the dots themselves come from signDots)

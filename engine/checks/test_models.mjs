@@ -36,7 +36,7 @@ for (const lod of [0, 1, 2]) {
 }
 const b0 = buildBus(spec, 0);
 check('lod 0: spokes = wheels * spokes per wheel', b0.parts.spokes.length / 6 === 4 * spec.wheels.spokes);
-check('lod 0: seats part has 40 seats x 24 edges', b0.parts.seats.length / 6 === 40 * 24);
+check(`lod 0: seats part has ${seated} seats x 24 edges`, b0.parts.seats.length / 6 === seated * 24);
 check('buildDriver returns segments', buildDriver(spec).length > 0 && buildDriver(spec).length % 6 === 0);
 
 const stop = buildStop();

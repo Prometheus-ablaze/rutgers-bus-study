@@ -109,14 +109,14 @@ const geoToWorld = (x, y) => new THREE.Vector3(x, 0, -y);
 
 /* ------------------------------------------------------------------ shared models */
 const BUS = [0, 1, 2].map(l => MODELS.buildBus(SPEC, l));
-// riders face the front of the bus (-x in bus coordinates); people at stops face the road
+// standing riders face the front of the bus (-x in bus coordinates), seated ones turn by their seat's yaw; people at stops face the road
 const PERSON_SIT = MODELS.buildPerson('sit', -1), PERSON_STAND_BUS = MODELS.buildPerson('stand', -1), PERSON_STAND = MODELS.buildPerson('stand');
 const SIT_RISE = MODELS.SIT_RISE ?? 0;
 const VERTS_SIT = PERSON_SIT.length / 3, VERTS_STAND = PERSON_STAND.length / 3;
 // riders in boarding order: seats front to back, then standing places; one merged geometry, shown with a draw range
 const riderSegs = [];
 const riderStarts = [0];
-BUS[0].seatAnchors.forEach(([x, y, z]) => { riderSegs.push(...translate(PERSON_SIT, x, y - SIT_RISE, z)); riderStarts.push(riderStarts.at(-1) + VERTS_SIT); });
+BUS[0].seatAnchors.forEach(([x, y, z, yaw = 0]) => { riderSegs.push(...translate(rotY(PERSON_SIT, yaw), x, y - SIT_RISE, z)); riderStarts.push(riderStarts.at(-1) + VERTS_SIT); });
 BUS[0].standAnchors.slice(0, CAP - SEATED).forEach(([x, y, z]) => { riderSegs.push(...translate(PERSON_STAND_BUS, x, y, z)); riderStarts.push(riderStarts.at(-1) + VERTS_STAND); });
 const RIDER_GEOM = geom(riderSegs);
 // the driver is drawn at the middle detail level too, so every bus on the road visibly has one

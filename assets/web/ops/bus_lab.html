@@ -204,7 +204,7 @@ function rebuild() {
       if (i < bus.seatAnchors.length) {
         const a = bus.seatAnchors[i];
         const pos = [a[0], a[1] - SIT_RISE, a[2]];
-        riders.push(...(state.lod === 0 ? translate(buildPerson('sit', -1), pos) : dotCross(a, look.riders.dotSize * 3)));
+        riders.push(...(state.lod === 0 ? translate(buildPerson('sit', -1), pos, a[3] || 0) : dotCross(a, look.riders.dotSize * 3)));
       } else {
         const a = bus.standAnchors[i - bus.seatAnchors.length];
         if (!a) break;
@@ -241,7 +241,7 @@ function rebuild() {
   const root = document.documentElement.style;
   root.setProperty('--bg', scheme.bg); root.setProperty('--ink', scheme.paper); root.setProperty('--accent', scheme.signal);
   root.setProperty('--line', scheme.brick); root.setProperty('--text', scheme.signalText);
-  $('status').textContent = `${Math.min(state.load, 40)} seated, ${Math.max(0, state.load - 40)} standing` + (full ? ', full' : '');
+  $('status').textContent = `${Math.min(state.load, spec.capacity.seated)} seated, ${Math.max(0, state.load - spec.capacity.seated)} standing` + (full ? ', full' : '');
   sizeMaterials();
 }
 function st0() { return signText(state.route, spec.sign.dotsWide, spec.sign.dotsHigh).fits; }

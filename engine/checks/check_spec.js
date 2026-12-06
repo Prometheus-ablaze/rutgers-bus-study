@@ -13,21 +13,32 @@ const B = S.body, W = S.wheels, St = S.seats;
 // capacity agrees with the simulation
 const engineCap = RUSim.DEFAULTS.vehicle.capacity;
 line(S.capacity.total === engineCap, `total capacity ${S.capacity.total} = engine capacity ${engineCap}`);
-const seats = St.rowsAt.length * St.perRow[0] + St.rowsAt.length * St.perRow[1];
-line(seats === S.capacity.seated, `seats drawn ${seats} = seated capacity ${S.capacity.seated}`);
+const groups = St.groups;
+const seats = groups.reduce((n, g) => n + g.count, 0);
+line(seats === S.capacity.seated, `seats drawn ${seats} (${groups.map(g => g.count).join(' + ')}) = seated capacity ${S.capacity.seated}`);
 
-// seats fit across the body
-const across = (St.perRow[0] + St.perRow[1]) * St.seatWidth + St.aisleWidth;
-line(across <= B.width - 0.2, `seat rows ${across.toFixed(2)} m wide fit inside ${B.width} m body with 0.1 m walls`);
-
-// seats fit along the body, don't overlap each other, the doors or the driver
-const rows = [...St.rowsAt].sort((a, b) => a - b);
-line(rows.every((x, i) => i === 0 || x - rows[i - 1] >= St.seatDepth + 0.2), 'seat rows at least seat depth + 0.2 m apart');
-line(rows[0] >= 1.8 && rows[rows.length - 1] + St.seatDepth <= B.length - 0.3, 'seats between the driver area and the rear wall');
-for (const d of S.doors) {
-  const hit = rows.filter(x => overlap(x, x + St.seatDepth, d.from, d.to));
-  line(hit.length === 0, `no seat row in the ${d.name} door (${d.from}–${d.to} m)${hit.length ? ': rows at ' + hit.join(', ') : ''}`);
+// each run of seats fits along the body, clear of the driver, the rear wall and (on the curb side) the doors
+const hw = B.width / 2, wall = 0.08;
+const span = g => g.side === 'rear' ? [g.from, g.from + St.seatDepth] : [g.from, g.from + g.count * St.seatWidth];
+for (const g of groups) {
+  const [x0, x1] = span(g);
+  line(x0 >= 1.7 && x1 <= B.length - 0.3, `${g.name}: ${x0}–${x1.toFixed(2)} m between the driver area and the rear wall`);
+  if (g.side === 'curb' || g.side === 'rear')
+    for (const d of S.doors) line(!overlap(x0, x1, d.from, d.to), `${g.name} clear of the ${d.name} door (${d.from}–${d.to} m)`);
+  if (g.side === 'rear') line(g.count * St.seatWidth <= B.width - 2 * wall, `${g.name}: ${g.count} seats fit across`);
 }
+// runs on the same side don't overlap; the rear bench doesn't overlap the side runs' seats
+for (const side of ['street', 'curb']) {
+  const runs = groups.filter(g => g.side === side).map(span).sort((p, q) => p[0] - q[0]);
+  line(runs.every((r, i) => i === 0 || r[0] >= runs[i - 1][1]), `${side}-side seat runs don't overlap`);
+}
+const rear = groups.filter(g => g.side === 'rear').map(span);
+const sideEnd = Math.max(...groups.filter(g => g.side !== 'rear').map(g => span(g)[1]));
+line(rear.every(([x0]) => x0 >= sideEnd + (St.kneeRoom ?? 0.3)), 'rear bench behind the side seats, with knee room');
+
+// the aisle between sideways seats (minus knee room on both sides) is wide enough to walk and stand in
+const aisle = B.width - 2 * (wall + St.seatDepth + (St.kneeRoom ?? 0.3));
+line(aisle >= 0.7, `aisle between knees ${aisle.toFixed(2)} m >= 0.7 m`);
 
 // doors clear of wheel arches, inside the body
 for (const d of S.doors) {
@@ -45,11 +56,10 @@ line(SW.start < SW.end && SW.end <= B.length, 'side windows inside the body');
 line(W.radius * 2 < SW.beltLine + 0.2, 'wheels sit below the windows');
 line(S.windscreen.top <= S.sign.centreY && S.sign.centreY < B.height, 'destination sign sits above the windscreen, below the roof');
 
-// standing room for the rest of the riders
-const standing = S.capacity.total - S.capacity.seated;
-const aisleSpots = Math.floor((rows[rows.length - 1] + St.seatDepth - rows[0]) / S.standing.spacing);
-const doorSpots = S.doors.reduce((n, d) => n + Math.floor((d.to - d.from) / S.standing.spacing) * Math.floor((B.width - 0.2) / S.standing.spacing), 0);
-line(aisleSpots + doorSpots >= standing, `standing spots ${aisleSpots} aisle + ${doorSpots} door areas >= ${standing} standing riders`);
-
-console.log(fails ? `\n${fails} failed` : '\nall passed');
-process.exit(fails ? 1 : 0);
+// standing room for the rest of the riders (the same places the 3D view uses)
+import('../../assets/models/models.js').then(({ standPlaces }) => {
+  const standing = S.capacity.total - S.capacity.seated, spots = standPlaces(S).length;
+  line(spots >= standing, `standing places ${spots} >= ${standing} standing riders`);
+  console.log(fails ? `\n${fails} failed` : '\nall passed');
+  process.exit(fails ? 1 : 0);
+});

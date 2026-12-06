@@ -89,3 +89,17 @@ Open before iteration 1:
 - Three.js download (needs your OK).
 
 Decision: pending.
+
+## 2026-12-05: seating from photos of real Rutgers buses
+
+Six photos of Rutgers bus interiors (one is bus 4193 on EE) show sideways seats along both walls facing the aisle, not forward-facing rows. The curb-side front seats sit over the front wheel.
+
+Changed:
+- `assets/models/bus_spec.json`: `seats.rowsAt`/`perRow` (40 forward seats) replaced by `seats.groups` (36 seats in six runs; the rear bench is assumed). `capacity.seated` 40 → 36; `total` stays 70, so simulation results are unchanged.
+- `assets/models/models.js`: new `seatPlaces(spec)` and `standPlaces(spec)`; seat anchors carry a yaw; standing places are a grid over the free floor.
+- `ops.js`, `bus_lab.html`, `bus_blueprint.html` read the shared places and turn seated riders by their yaw; `check_spec.js` and `test_models.mjs` check the groups.
+- Workflow for the next change: `engine/docs/guides/bus_interior_workflow.md`.
+
+Checks: all pass (parity 177,156 agree). Blueprint, bus lab (top, driver close-up, 36 and 70 riders) and the 3D view load with no console errors.
+
+Open: whether 70 is the right total for these buses (photo count of the most crowded bus: about 33 seated + 15–25 standing).
