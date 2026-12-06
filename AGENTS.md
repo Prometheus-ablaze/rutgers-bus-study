@@ -69,6 +69,10 @@ Python uses the project venv: `.venv/Scripts/python` on Windows (`pip install -r
 5. **Run `node engine/checks/run_all.js` before committing.** The parity test must agree on all checks.
 6. Commit and deploy only when the user asks.
 
+## What's next
+
+The approved plan, in order, is in [engine/docs/roadmap.md](engine/docs/roadmap.md): traffic signals and delays, finishing the frame, campus-agnostic code, realistic student data. Update its status columns as work moves.
+
 ## Status of the reorganization
 
 Phases 1–4 of [engine/docs/design/reorganization_plan.md](engine/docs/design/reorganization_plan.md) are done (three places, paths modules, site build). Still Rutgers-specific inside the code: route names, campus names and demand numbers (phase 7); bundles are still JavaScript globals, not schema-checked JSON (phase 5); there is no single `./bus` command yet (phase 6).
