@@ -143,7 +143,7 @@ function addLines(parent, segs, kind, scheme, hot) {
   };
   if (kind === 'dim') g.add(mk(scheme.brick, look.lines.coreWidth, 0.9));
   else {
-    g.add(mk(hot ? scheme.hot : scheme.signal, look.lines.haloWidth, look.lines.haloOpacity));
+    g.add(mk(hot ? scheme.hot : (scheme.halo || scheme.signal), look.lines.haloWidth, look.lines.haloOpacity));
     g.add(mk(hot ? scheme.hot : scheme.paper, look.lines.coreWidth, 1));
   }
   parent.add(g);

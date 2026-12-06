@@ -2,6 +2,8 @@
    Roles: bg = background; ember, rust, brick = geometry only, never text;
    signal = buses in service, selected route, big numbers; signalText = red text;
    paper = HUD text; hot = stress (full, left behind, bunched) and the tracked bus core.
+   Optional: halo = colour of the soft line under each close-up line (default signal); panel = HUD panel fill;
+   light = a light background (no bloom, light HUD); rain = colour role for the opening glyph rain.
    sim/ops/check_palette.js checks every scheme. Change colours here only. */
 (function (root, factory) {
   if (typeof module !== 'undefined') module.exports = factory();
@@ -11,8 +13,16 @@
   return {
     textRoles: ['signalText', 'paper', 'hot'],
     geometryRoles: ['ember', 'rust', 'brick'],
-    defaultScheme: 'matrix',
+    defaultScheme: 'blueprint',
     schemes: {
+      // iteration 2 (your direction, 2026-12-05): white sheet, blue grid, black and red wireframes
+      blueprint: {
+        label: 'Blueprint',
+        bg: '#ffffff', ember: '#d3e3f8', rust: '#86ade3', brick: '#262b33',
+        signal: '#14171c', signalText: '#c8102e', paper: '#1c2129', hot: '#d7141e',
+        halo: '#b9d2f4', panel: 'rgba(255,255,255,0.86)', light: true, rain: 'rust',
+        bloom: false,
+      },
       matrix: {
         label: 'Matrix',
         bg: '#000000', ember: '#062b10', rust: '#0b4a1c', brick: '#13722c',

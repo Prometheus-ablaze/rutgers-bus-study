@@ -78,6 +78,7 @@
     for (let i = 0; i < nb; i++) { cumOn.push(cumOn[i] + on[i]); cumLate.push(cumLate[i] + late[i]); }
     R = { stops, vehicles, stopWait, seg, on, late, cumOn, cumLate, label };
     $('replaySource').textContent = 'Showing: ' + label;
+    $('replaySource').hidden = label === "today's timetable";
     fitMap(); drawScrub(); render();
   }
 
@@ -211,7 +212,7 @@
   }
   function setPlaying(p) {
     state.playing = p; state.last = 0;
-    $('play').textContent = p ? 'Pause' : 'Play';
+    $('play').querySelector('use').setAttribute('href', p ? '#i-pause' : '#i-play');
     $('play').setAttribute('aria-label', p ? 'Pause' : 'Play');
     if (p) { if (state.t >= T1) state.t = T0; requestAnimationFrame(tick); }
   }
@@ -236,7 +237,7 @@
       if (R.late[i]) svg('path', { d: barPath(x, mid + 1, w, R.late[i] * down, 'down'), fill: '#e8590c' }, g);
     }
     svg('line', { x1: 0, x2: W, y1: mid, y2: mid, class: 'baseline', stroke: '#7a8699', 'stroke-width': 1 }, scrub);
-    for (let h = 6; h <= 24; h += 2) {
+    for (let h = 6; h <= 24; h += W < 560 ? 6 : 2) {
       const x = SX.x(h * 3600);
       const tx = svg('text', { x, y: H + 14, 'font-size': 14, fill: '#7a8699', 'text-anchor': h === 6 ? 'start' : h === 24 ? 'end' : 'middle', 'font-family': 'Barlow Condensed' }, scrub);
       tx.textContent = h === 24 ? 'midnight' : hourLabel(h);
@@ -485,10 +486,9 @@
   $('replayBtn').addEventListener('click', () => {
     if (!lastLab) return;
     const tl = lastLab.r.timeline;
-    loadReplay({ vehicleRoutes: tl.vehicleRoutes, stops: tl.stops, ev: tl.vehicleEvents, classArrivals5min: tl.classArrivals5min }, lastLab.label, lastLab.cap);
-    state.t = 7.5 * 3600;
-    $('top').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
-    setPlaying(true);
+    // the map lives on "The day": switch there first so it can measure itself
+    location.hash = 'day';
+    setTimeout(() => window.RUStory.replay({ vehicleRoutes: tl.vehicleRoutes, stops: tl.stops, ev: tl.vehicleEvents, classArrivals5min: tl.classArrivals5min }, lastLab.label, lastLab.cap), 60);
   });
 
   /* ================================================================ boot */
@@ -504,6 +504,11 @@
     },
   };
   drawCharts();
+  // the charts sit on the Why late and Fixes tabs: draw them again once their tab is visible and has a width
+  document.addEventListener('viewshown', e => {
+    if (e.detail.view === 'why') { drawWaves(); drawBreaks(); drawMade(); }
+    if (e.detail.view === 'fixes') drawFixes();
+  });
   let rz;
   addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { fitMap(); drawScrub(); render(); drawCharts(); }, 120); });
   // the 3D view opens at the same time and day; coming back from it (?t=8:40) resumes here

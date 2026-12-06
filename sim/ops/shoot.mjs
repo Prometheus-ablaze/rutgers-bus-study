@@ -16,7 +16,7 @@ const root = path.resolve(here, '..', '..');
 const BASE = process.env.OPS_BASE || 'http://localhost:8765/ops/';
 const PERF_ONLY = process.argv.includes('--perf');
 const name = (process.argv.filter(a => !a.startsWith('--'))[2] || 'shots').replace(/[^\w.-]+/g, '-');
-const day = new Date().toISOString().slice(0, 10);
+const now = new Date(), day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;   // local date, not UTC: evening runs in New Jersey were landing on tomorrow's date
 const out = path.join(root, 'docs', 'ops_shots', `${day}_${name}`);
 const W = 1600, H = 1000, PORT = 9300 + Math.floor(Math.random() * 400);
 
@@ -27,23 +27,25 @@ const BROWSERS = [
   '/usr/bin/google-chrome', '/usr/bin/chromium',
 ];
 
-// the fixed set: same cameras, loads and data every time, so folders line up file for file
+// the fixed set: same cameras, loads and data every time, so folders line up file for file.
+// A-E and G use the default scheme (Blueprint since iteration 2); F shows every scheme
 const LAB = q => `bus_lab.html?${q}`;
 const SHOTS = [
-  ['A_34front', LAB('load=35&wait=12&lod=0&scheme=matrix&route=LX&cam=34front')],
-  ['B_side', LAB('load=35&wait=12&lod=0&scheme=matrix&route=LX&cam=side')],
-  ['C_top', LAB('load=35&wait=12&lod=0&scheme=matrix&route=LX&cam=top')],
-  ['D_load0', LAB('load=0&wait=0&lod=0&scheme=matrix&route=LX&cam=34front')],
-  ['D_load35', LAB('load=35&wait=12&lod=0&scheme=matrix&route=LX&cam=34front')],
-  ['D_load70', LAB('load=70&wait=40&lod=0&scheme=matrix&route=LX&cam=34front')],
-  ['E_lod0', LAB('load=35&wait=12&lod=0&scheme=matrix&route=LX&cam=34front')],
-  ['E_lod1', LAB('load=35&wait=12&lod=1&scheme=matrix&route=LX&cam=34front')],
-  ['E_lod2', LAB('load=35&wait=12&lod=2&scheme=matrix&route=LX&cam=34front')],
+  ['A_34front', LAB('load=35&wait=12&lod=0&scheme=blueprint&route=LX&cam=34front')],
+  ['B_side', LAB('load=35&wait=12&lod=0&scheme=blueprint&route=LX&cam=side')],
+  ['C_top', LAB('load=35&wait=12&lod=0&scheme=blueprint&route=LX&cam=top')],
+  ['D_load0', LAB('load=0&wait=0&lod=0&scheme=blueprint&route=LX&cam=34front')],
+  ['D_load35', LAB('load=35&wait=12&lod=0&scheme=blueprint&route=LX&cam=34front')],
+  ['D_load70', LAB('load=70&wait=40&lod=0&scheme=blueprint&route=LX&cam=34front')],
+  ['E_lod0', LAB('load=35&wait=12&lod=0&scheme=blueprint&route=LX&cam=34front')],
+  ['E_lod1', LAB('load=35&wait=12&lod=1&scheme=blueprint&route=LX&cam=34front')],
+  ['E_lod2', LAB('load=35&wait=12&lod=2&scheme=blueprint&route=LX&cam=34front')],
   ['F_matrix', LAB('load=35&wait=12&lod=0&scheme=matrix&route=LX&cam=34front')],
+  ['F_blueprint', LAB('load=35&wait=12&lod=0&scheme=blueprint&route=LX&cam=34front')],
   ['F_red', LAB('load=35&wait=12&lod=0&scheme=red&route=LX&cam=34front')],
   ['F_amber', LAB('load=35&wait=12&lod=0&scheme=amber&route=LX&cam=34front')],
   ['F_day', LAB('load=35&wait=12&lod=0&scheme=day&route=LX&cam=34front')],
-  ['G_reduced', LAB('load=35&wait=12&lod=0&scheme=matrix&route=LX&cam=34front'), { reduced: true }],
+  ['G_reduced', LAB('load=35&wait=12&lod=0&scheme=blueprint&route=LX&cam=34front'), { reduced: true }],
   ['S_0800_overview', 'index.html?day=class&t=8:00&play=0'],
   ['S_1500_overview', 'index.html?day=class&t=15:00&play=0'],
   ['S_2030_overview', 'index.html?day=class&t=20:30&play=0'],

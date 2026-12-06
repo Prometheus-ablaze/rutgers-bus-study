@@ -7,59 +7,72 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="story.css?v=20261205j">
+<link rel="stylesheet" href="story.css?v=20261205n">
 </head>
 <body>
 
 <nav class="tabs" aria-label="Sections">
-  <a class="brand" href="#day">RU buses<span>, one simulated Wednesday</span></a>
+  <a class="brand" href="#day">RU buses</a>
   <div class="tablist" role="tablist">
     <a role="tab" href="#day" id="tab-day" aria-controls="view-day">The day</a>
-    <a role="tab" href="#schedule" id="tab-schedule" aria-controls="view-schedule">The schedule</a>
-    <a role="tab" href="#finals" id="tab-finals" aria-controls="view-finals">Finals week</a>
+    <a role="tab" href="#why" id="tab-why" aria-controls="view-why">Why late</a>
+    <a role="tab" href="#fixes" id="tab-fixes" aria-controls="view-fixes">Fixes</a>
+    <a role="tab" href="#schedule" id="tab-schedule" aria-controls="view-schedule">Schedule</a>
+    <a role="tab" href="#finals" id="tab-finals" aria-controls="view-finals">Finals</a>
     <a role="tab" href="#model" id="tab-model" aria-controls="view-model">How it works</a>
   </div>
 </nav>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ontime" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-late" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 6.5V12l3.5 2.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5.5" width="4" height="13" rx="1" fill="currentColor"/><rect x="13.5" y="5.5" width="4" height="13" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+</svg>
+
 <div class="view" id="view-day" role="tabpanel" aria-labelledby="tab-day">
 <header class="hero" id="top">
   <div class="hero-text">
-    <h1>One Wednesday on the New Brunswick buses</h1>
-    <p class="lede">Each dot is a bus on one of the 10 weekday campus routes, darker when fuller. Orange rings are students a bus has just left behind. The day is rebuilt from the Fall 2026 timetable and the real class schedule.</p>
+    <h1>One simulated Wednesday on the Rutgers buses</h1>
     <div class="clock" aria-live="off"><span id="clock">6:00</span><span id="ampm">am</span></div>
     <dl class="tally">
-      <div><dt>reached class on time</dt><dd id="nOn">0</dd></div>
-      <div class="late"><dt>arrived late</dt><dd id="nLate">0</dd></div>
+      <div class="ontime"><dt><svg class="ico" aria-hidden="true"><use href="#i-ontime"/></svg>on time</dt><dd id="nOn">0</dd></div>
+      <div class="late"><dt><svg class="ico" aria-hidden="true"><use href="#i-late"/></svg>late</dt><dd id="nLate">0</dd></div>
     </dl>
-    <p class="source" id="replaySource">Showing: today's timetable</p>
+    <p class="tally-note">students reaching class so far</p>
+    <p class="source" id="replaySource" hidden></p>
   </div>
   <div class="map-wrap">
     <canvas id="map" aria-label="Animated map of buses and waiting students"></canvas>
     <div class="tip" id="mapTip" hidden></div>
     <div class="legend" aria-hidden="true">
-      <span><i class="dot-empty"></i>empty bus</span>
-      <span><i class="dot-full"></i>full bus</span>
-      <span><i class="ring"></i>left waiting</span>
+      <span class="fill"><i class="dot-empty"></i><i class="dot-half"></i><i class="dot-full"></i>bus, empty to full</span>
+      <span><i class="ring"></i>left behind</span>
     </div>
   </div>
   <div class="player">
-    <button id="play" class="btn" aria-label="Play">Play</button>
+    <button id="play" class="btn icon" aria-label="Play"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg></button>
     <div class="speed" role="group" aria-label="Playback speed">
       <button class="chip" data-speed="0.1" aria-pressed="false" aria-label="0.1× speed" title="About 1 simulated minute per second">0.1×</button>
       <button class="chip" data-speed="0.25" aria-pressed="false" aria-label="¼× speed" title="About 3 simulated minutes per second">¼×</button>
       <button class="chip" data-speed="1" aria-pressed="true" aria-label="1× speed" title="About 11 simulated minutes per second">1×</button>
       <button class="chip" data-speed="4" aria-pressed="false" aria-label="4× speed" title="About 45 simulated minutes per second">4×</button>
     </div>
-    <a class="btn" id="open3d" href="ops/index.html">Open 3D view</a>
     <div class="scrub">
-      <svg id="scrub" role="slider" tabindex="0" aria-label="Time of day" aria-valuemin="6" aria-valuemax="24"></svg>
+      <svg id="scrub" role="slider" tabindex="0" aria-label="Time of day. Above the line, arrivals on time; below, late, every 5 minutes" aria-valuemin="6" aria-valuemax="24"></svg>
       <div class="tip" id="scrubTip" hidden></div>
-      <p class="scrub-key"><span class="k-on">above the line: arrivals on time</span> <span class="k-late">below: late</span>, every 5 minutes</p>
     </div>
+    <a class="btn" id="open3d" href="ops/index.html" title="Walk through the same moment in 3D"><svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg>3D</a>
   </div>
 </header>
+</div>
 
+<div class="view" id="view-why" role="tabpanel" aria-labelledby="tab-why" hidden>
 <main>
+  <header class="page-head slim">
+    <h1>Why students arrive late</h1>
+  </header>
   <section class="chapter" id="waves">
     <div class="prose">
       <h2>The day comes in waves</h2>
@@ -84,6 +97,14 @@
     <figure><svg id="chartMade" class="chart"></svg><figcaption>Average minutes late, for students who arrive late</figcaption></figure>
     <figure class="wide"><svg id="chartSeg" class="chart"></svg><figcaption>Share of class trips that arrive late, by kind of trip</figcaption></figure>
   </section>
+</main>
+</div>
+
+<div class="view" id="view-fixes" role="tabpanel" aria-labelledby="tab-fixes" hidden>
+<main>
+  <header class="page-head slim">
+    <h1>What would get more students there on time</h1>
+  </header>
 
   <section class="chapter" id="fixes">
     <div class="prose">
@@ -139,12 +160,6 @@
       <button class="btn" id="replayBtn">Replay your day on the map</button>
     </div>
   </section>
-
-  <footer class="notes">
-    <h2>How this was made</h2>
-    <p>The buses follow every weekday trip in the TripShot timetable for 9 December 2026. Students are synthetic but built from real data. Each belongs to a school in proportion to Rutgers' Fall 2023 headcounts, has a major and a class year, and takes real Fall 2026 sections from the Schedule of Classes. Their sections fit their major, year and section restrictions, and WebReg's rule of 30–40 minutes between classes on different campuses. They live in a real residence hall (more often on the campus where their classes are), an off-campus block or a commuter lot. Students attend 80% of their classes, and another 10% of riders are people not going to class: dining, library, faculty and staff. Buses fill up at 70 riders, slow down as people board, and vary in running time. The assumptions are listed in the README.</p>
-    <p><a href="runner.html">Plain runner with every scenario and table</a></p>
-  </footer>
 </main>
 </div>
 
@@ -321,6 +336,15 @@
       </div>
       <div class="table-wrap wide"><table class="data" id="paramTable"></table></div>
     </section>
+
+    <section class="mini" id="m-made">
+      <div class="prose">
+        <p class="step">Where the data comes from</p>
+        <h2>How this was made</h2>
+        <p>The buses follow every weekday trip in the TripShot timetable for 9 December 2026. Students are synthetic but built from real data. Each belongs to a school in proportion to Rutgers' Fall 2023 headcounts, has a major and a class year, and takes real Fall 2026 sections from the Schedule of Classes. Their sections fit their major, year and section restrictions, and WebReg's rule of 30–40 minutes between classes on different campuses. They live in a real residence hall (more often on the campus where their classes are), an off-campus block or a commuter lot. Students attend 80% of their classes, and another 10% of riders are people not going to class: dining, library, faculty and staff. Buses fill up at 70 riders, slow down as people board, and vary in running time. The assumptions are listed in the README.</p>
+        <p><a href="runner.html">Plain runner with every scenario and table</a></p>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -328,8 +352,8 @@
 <script src="data/schedule_data.js?v=20261205j"></script>
 <script src="data/finals_data.js?v=20261205j"></script>
 <script src="data/compare_data.js?v=20261205j"></script>
-<script src="story.js?v=20261205m"></script>
-<script src="tabs.js?v=20261205j"></script>
+<script src="story.js?v=20261205o"></script>
+<script src="tabs.js?v=20261205n"></script>
 <script src="schedule.js?v=20261205j"></script>
 <script src="model.js?v=20261205j"></script>
 <script src="finals.js?v=20261205j"></script>

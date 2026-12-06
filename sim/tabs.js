@@ -1,8 +1,8 @@
-/* Tabs: #day, #schedule, #model. Each view draws itself the first time it is shown (charts need a width),
+/* Tabs: #day, #why, #fixes, #schedule, #finals, #model. Each view draws itself the first time it is shown (charts need a width),
    and redraws on resize. Leaving "The day" pauses the replay. */
 (function () {
   'use strict';
-  const VIEWS = ['day', 'schedule', 'finals', 'model'];
+  const VIEWS = ['day', 'why', 'fixes', 'schedule', 'finals', 'model'];
   const shown = {};
   let current = null;
 
@@ -30,7 +30,7 @@
     }
     const prev = current;
     current = name;
-    document.title = { day: 'One Wednesday on the New Brunswick buses', schedule: 'The schedule · RU buses', model: 'How it works · RU buses', finals: 'Finals week · RU buses' }[name];
+    document.title = { day: 'One Wednesday on the New Brunswick buses', why: 'Why students are late · RU buses', fixes: 'Fixes · RU buses', schedule: 'The schedule · RU buses', model: 'How it works · RU buses', finals: 'Finals week · RU buses' }[name];
     // let the views measure themselves now that they are visible
     if (name === 'day' && prev) dispatchEvent(new Event('resize'));
     document.dispatchEvent(new CustomEvent('viewshown', { detail: { view: name, first: !shown[name] } }));

@@ -4,6 +4,8 @@ A 3D view of the simulation drawn the way the reference image is drawn: every ob
 
 Status (2026-12-05): a first full version is built at `sim/ops/index.html` (phases 1–4 of section 12, plus parts of 5 and 6). See `docs/ops_view_log.md`, iteration 1.
 
+**Direction update, 2026-12-05 (later, approved).** The default look is now **Blueprint**: a white sheet, blue grid, black wireframes for buses, drivers, riders and shelters, and red for stress, with no bloom. It is iteration 2 in `docs/ops_view_log.md`, approved and live at https://rutgers-bus-study.vercel.app. Matrix, red, amber and day remain in the colour menu. The earlier update follows.
+
 **Direction update, 2026-12-05.** At your request the default look is now **Matrix**: the same clean wireframe language, drawn in phosphor green on pure black (`#00d43a` for service, `#b8ffc9` for text, near-white `#f2fff5` for stress). The red scheme from the reference stays one click away in the colour menu, with amber and the day plot. Bus drivers are drawn at the wheel of every bus. Everything below that says "red" applies to whichever scheme is chosen; the rules (one hue, heat means stress) are unchanged.
 
 The earlier cyan "console" version of this plan is kept at `C:\Users\LENOVO\AppData\Local\Temp\claude\s\132757535262\scratchpad\graphics_upgrade_plan.cyan.md` for comparison. The technical parts (sections 8–14) are carried over from it with small changes; the look (sections 1–7) is new.

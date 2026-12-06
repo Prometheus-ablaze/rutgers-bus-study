@@ -2,6 +2,23 @@
 
 One entry per iteration, newest first. The routine is in [ops_view_workflow.md](ops_view_workflow.md); the design in [graphics_upgrade_plan.md](graphics_upgrade_plan.md).
 
+## 2026-12-05, iteration 2: Blueprint (white sheet, blue grid, black and red wireframes)
+
+Brief (from you): "A little more modern looking. I like the wireframes and the graphics, but now make it a white background with blue lines as grids, and black and red (and any other colour) wireframes for objects."
+
+Changes:
+- `palette.js`: new default scheme **Blueprint**: white `#ffffff`; blue grid `#d3e3f8` and blue campus outlines and idle routes `#86ade3`; black wireframes for buses, drivers, riders and shelters (`#14171c`, `#262b33`); red `#d7141e` for stress (full buses, left behind, bunching) and `#c8102e` for red text. Pale blue halo `#b9d2f4` under the close-up lines instead of glow. No bloom. Matrix, red, amber and day remain in the menu. Passes `check_palette.js` (red text 5.9:1, stress 5.2:1).
+- `ops.js`: optional scheme roles (halo, panel, light, rain); the opening glyph rain fades to the scheme's background instead of black. Also fixed: changing the scheme never recoloured the close-up window's background.
+- `ops.css`: light HUD: rounded cards with a soft shadow and blur, no corner ticks; the selected chip is black, and the Simulated tag is red.
+- `bus_lab.html`: uses the scheme's halo colour.
+- `shoot.mjs`: A–E and G use the default scheme; F_blueprint added beside the other schemes.
+
+Checks: all pass. Frame rate (pane closed): **70–76 fps** in every view, 4–6 ms of work a frame, because Blueprint has no bloom pass.
+
+Shots: `docs/ops_shots/2026-12-05_iteration-2/` (21 shots, no console errors). Against iteration 1: `D_load70` now reads as a red bus with every rider visible (no white blow-out); the overviews read as a map, with buses as black marks and stress in red. Still open from the sanity check: `E_lod2` is taken too close to mean anything, and `C_top` is slightly oblique.
+
+Decision: **Approved** (your call, 2026-12-05). Iteration 2 is the baseline: `docs/ops_shots/2026-12-05_iteration-2/`. Live at https://rutgers-bus-study.vercel.app (deployed with `vercel deploy --prod` from `sim/`).
+
 ## 2026-12-05, iteration 1: matrix direction and the first full build
 
 Brief (from you): make the design up to date, futuristic "matrix" styled but clean wireframes for buses, bus stops and bus drivers, as a 3D website on top of the simulation; production grade.
@@ -35,9 +52,20 @@ Follow-up fixes in the same iteration:
 
 Shots: `docs/ops_shots/2026-12-06_iteration-1/` holds the fixed set A–G and six scene shots (overview at 8:00, 15:00 and 20:30, street on A 1, finals follow on LX 5, plan on EE 4 in the day scheme), the spec files used, and `report.json`. `docs/ops_shots/2026-12-06_perf/` holds the clean frame-rate run. Both runs had no console errors.
 
-Not done: Three.js still loads from the jsDelivr CDN (a local copy needs your OK to download), and the project is not a git repository, so nothing is committed.
+Since then: Three.js 0.187.0 is vendored in `sim/vendor/three/` (16 files, MIT), so the view works offline, and the project is a git repository (first commit `d4d0700`).
 
-Decision: pending your review.
+Sanity check of the shot set (2026-12-05, evening):
+- All 20 shots present, no console errors, spec files in the folder identical to the current ones; palette, spec, models, parity (177,156) and geo checks still pass.
+- Data matches: recomputed from `story_data.js` in Node, 15:00 has 50 of 88 buses in service, and every A and B load in the fleet list and the last five "left full" log lines in `S_1500_overview` agree. 8:00 shows 32 in service and 20:30 shows 41.
+- The folder is dated 2026-12-06 though the shots were taken at 7:08 pm on 2026-12-05: `shoot.mjs` used the UTC date. Fixed (local date from now on); the folder name was left as is so the log's links still work.
+- `report.json` frame rates in this folder (30–78 fps, one run down to quality step 2) were taken with the browser pane open; the clean numbers are in `2026-12-06_perf/` (63–71 fps).
+- `D_load70`: at full load the bloom fills the bus with solid white, so the riders and seats can't be read. The stress colour should come from the line colour, not from bloom piling up.
+- `E_lod2`: the lab shows detail level 2 at close range, where it is one short line; the shot says nothing useful. It should be taken from overview distance.
+- Overview shots (8:00, 15:00, 20:30): mostly black; buses are short dashes, and busy stops sit in grey bloom haze. Fails the checklist item "at overview distance, buses read as buses".
+- `C_top` is slightly oblique, not straight down.
+- Shots with the same address (A, D_load35, E_lod0, F_matrix) differ by about 0.5% in file size, because the animation isn't frozen when the frame is taken. A pixel-difference check would need a fixed frame first.
+
+Decision: **Revise** (your call, 2026-12-05). "A little more modern looking. I like the wireframes and the graphics, but now make it a white background with blue lines as grids, and black and red (and any other colour) wireframes for objects." That becomes iteration 2.
 
 ## 2026-12-05, iteration 0: setup
 

@@ -124,3 +124,26 @@ select, input[type=search] { background: var(--bg); border: 1px solid var(--bric
 @media (prefers-reduced-motion: reduce) {
   .btn, .chip { transition: none; }
 }
+
+/* light schemes (Blueprint): a white drawing sheet with a calmer, modern HUD.
+   Cards instead of drawing-sheet frames; black for state, red only for stress. */
+html.light .frame { border: 1px solid color-mix(in srgb, var(--ember) 70%, var(--rust)); border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(20, 40, 80, 0.06), 0 8px 24px rgba(20, 40, 80, 0.08);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
+html.light .frame::before, html.light .frame::after { display: none; }
+html.light .sim-tag { background: var(--hot); color: #fff; border-radius: 999px; padding: 1px 10px; }
+html.light .btn, html.light .chip, html.light select, html.light input[type=search] { border-radius: 6px; border-color: color-mix(in srgb, var(--rust) 55%, var(--ember)); background: #fff; }
+html.light .btn:hover, html.light .chip:hover { background: color-mix(in srgb, var(--rust) 12%, #fff); }
+html.light .chip[aria-pressed="true"] { background: var(--signal); border-color: var(--signal); color: #fff; }
+html.light .btn.ghost { border-color: transparent; background: transparent; }
+html.light .btn.ghost:hover { background: color-mix(in srgb, var(--rust) 12%, transparent); }
+html.light .clock { color: var(--signal); }
+html.light .fleet-list .bar { border-color: var(--ember); border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--ember) 35%, #fff); }
+html.light .fleet-list button:hover { background: color-mix(in srgb, var(--rust) 10%, transparent); }
+html.light .fleet-list button[aria-current="true"] { outline: 0; background: color-mix(in srgb, var(--hot) 8%, transparent); box-shadow: inset 2px 0 0 var(--hot); }
+html.light .inspect { border-color: var(--ember); border-radius: 8px; overflow: hidden; }
+html.light .tag { background: color-mix(in srgb, #fff 85%, transparent); border-radius: 0 3px 3px 0; }
+html.light .tag.campus { background: none; color: var(--rust); font-weight: 600; text-transform: none; }
+html.light .track-head h2 { color: var(--signal); }
+html.light .facts .big { color: var(--signal); }
+html.light .stats { border-radius: 6px; }

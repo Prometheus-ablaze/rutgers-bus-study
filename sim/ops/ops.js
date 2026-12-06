@@ -62,29 +62,32 @@ composer.addPass(new OutputPass());
 
 /* ------------------------------------------------------------------ materials, recoloured on scheme change */
 const basicMats = {}, fatMats = [];
+// a scheme may leave out optional roles (halo): they fall back to signal
+const col = token => C[token] ?? C.signal;
 function mat(token, opacity = 1) {
   const k = token + '@' + opacity;
-  if (!basicMats[k]) basicMats[k] = Object.assign(new THREE.LineBasicMaterial({ color: C[token], transparent: opacity < 1, opacity, fog: true }), { userData: { token } });
+  if (!basicMats[k]) basicMats[k] = Object.assign(new THREE.LineBasicMaterial({ color: col(token), transparent: opacity < 1, opacity, fog: true }), { userData: { token } });
   return basicMats[k];
 }
 function fatMat(token, width, opacity = 1) {
-  const m = new LineMaterial({ color: C[token], linewidth: width, transparent: true, opacity, worldUnits: false, fog: true });
+  const m = new LineMaterial({ color: col(token), linewidth: width, transparent: true, opacity, worldUnits: false, fog: true });
   m.userData.token = token; fatMats.push(m); return m;
 }
 const pointMats = {};
 function pointMat(token, size) {
   const k = token + size;
-  if (!pointMats[k]) pointMats[k] = Object.assign(new THREE.PointsMaterial({ color: C[token], size, sizeAttenuation: false, transparent: true, fog: true }), { userData: { token } });
+  if (!pointMats[k]) pointMats[k] = Object.assign(new THREE.PointsMaterial({ color: col(token), size, sizeAttenuation: false, transparent: true, fog: true }), { userData: { token } });
   return pointMats[k];
 }
 function applyScheme(name) {
   schemeName = name; C = PAL.schemes[name];
-  for (const m of [...Object.values(basicMats), ...fatMats, ...Object.values(pointMats)]) m.color.set(C[m.userData.token]);
+  for (const m of [...Object.values(basicMats), ...fatMats, ...Object.values(pointMats)]) m.color.set(col(m.userData.token));
   scene.background = new THREE.Color(C.bg); scene.fog.color.set(C.bg);
-  inspect && (inspect.scene.background = new THREE.Color(C.bg));
+  inspect && (inspect.sc.background = new THREE.Color(C.bg));
   const r = document.documentElement.style;
   for (const [k, v] of Object.entries({ bg: C.bg, ember: C.ember, rust: C.rust, brick: C.brick, signal: C.signal, 'signal-text': C.signalText, paper: C.paper, hot: C.hot })) r.setProperty('--' + k, v);
-  r.setProperty('--panel', C.bg === '#000000' ? 'rgba(0,0,0,0.78)' : 'rgba(247,243,238,0.88)');
+  r.setProperty('--panel', C.panel || (C.bg === '#000000' ? 'rgba(0,0,0,0.78)' : 'rgba(247,243,238,0.88)'));
+  document.documentElement.classList.toggle('light', !!C.light);
   bloom.enabled = C.bloom && quality.bloom;
   drawScrub();
 }
@@ -432,8 +435,8 @@ function initInspect() {
   const body = new THREE.Group(); body.position.x = -BUS_L / 2; body.scale.z = -1; turn.add(body);
   const P = BUS[0].parts;
   const litSegs = concat(P.body, P.windows, P.wheels);
-  const haloM = fatMat('signal', LOOK.lines.haloWidth, LOOK.lines.haloOpacity), coreM = fatMat('paper', LOOK.lines.coreWidth, 1);
-  const doorHalo = fatMat('signal', LOOK.lines.haloWidth, LOOK.lines.haloOpacity), doorCore = fatMat('paper', LOOK.lines.coreWidth, 1);
+  const haloM = fatMat('halo', LOOK.lines.haloWidth, LOOK.lines.haloOpacity), coreM = fatMat('paper', LOOK.lines.coreWidth, 1);
+  const doorHalo = fatMat('halo', LOOK.lines.haloWidth, LOOK.lines.haloOpacity), doorCore = fatMat('paper', LOOK.lines.coreWidth, 1);
   body.add(fat(litSegs, haloM), fat(litSegs, coreM), fat(P.doors, doorHalo), fat(P.doors, doorCore));
   body.add(lines(P.seats, mat('brick')), lines(P.spokes, mat('brick')), fat(P.driver, fatMat('paper', 1.4, 1)));
   // in the small close-up each rider is one dot (head height), so the seats stay readable
@@ -688,8 +691,8 @@ function intro() {
     const k = clamp((now - start) / dur, 0, 1);
     for (const o of Object.values(routeObjs)) o.idle.geometry.setDrawRange(0, Math.floor(easeOut(k) * o.total / 2) * 2);
     fleetRoot.visible = k > 0.55;
-    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(0, 0, innerWidth, innerHeight);
-    ctx.fillStyle = C.signal; ctx.font = '15px ' + getComputedStyle(document.body).fontFamily;
+    ctx.globalAlpha = 0.18; ctx.fillStyle = C.bg; ctx.fillRect(0, 0, innerWidth, innerHeight); ctx.globalAlpha = 1;
+    ctx.fillStyle = col(C.rain || 'signal'); ctx.font = '15px ' + getComputedStyle(document.body).fontFamily;
     drops.forEach((d, i) => { ctx.fillText(glyphs[(Math.random() * glyphs.length) | 0], i * 18, d * 18); drops[i] = d + 1; });
     cv.style.opacity = String(1 - easeOut(k));
     if (k >= 1) { cv.style.opacity = 0; for (const o of Object.values(routeObjs)) o.idle.geometry.setDrawRange(0, Infinity); fleetRoot.visible = true; return true; }

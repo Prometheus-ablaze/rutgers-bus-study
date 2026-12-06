@@ -1,0 +1,177 @@
+{
+  "taken": "2026-12-06T00:38:32.048Z",
+  "browser": "chrome.exe",
+  "viewport": "1600x1000",
+  "base": "http://localhost:8765/ops/",
+  "shots": [
+    {
+      "id": "A_34front",
+      "url": "bus_lab.html?load=35&wait=12&lod=0&scheme=blueprint&route=LX&cam=34front",
+      "errors": []
+    },
+    {
+      "id": "B_side",
+      "url": "bus_lab.html?load=35&wait=12&lod=0&scheme=blueprint&route=LX&cam=side",
+      "errors": []
+    },
+    {
+      "id": "C_top",
+      "url": "bus_lab.html?load=35&wait=12&lod=0&scheme=blueprint&route=LX&cam=top",
+      "errors": []
+    },
+    {
+      "id": "D_load0",
+      "url": "bus_lab.html?load=0&wait=0&lod=0&scheme=blueprint&route=LX&cam=34front",
+      "errors": []
+    },
+    {
+      "id": "D_load35",
+      "url": "bus_lab.html?load=35&wait=12&lod=0&scheme=blueprint&route=LX&cam=34front",
+      "errors": []
+    },
+    {
+      "id": "D_load70",
+      "url": "bus_lab.html?load=70&wait=40&lod=0&scheme=blueprint&route=LX&cam=34front",
+      "errors": []
+    },
+    {
+      "id": "E_lod0",
+      "url": "bus_lab.html?load=35&wait=12&lod=0&scheme=blueprint&route=LX&cam=34front",
+      "errors": []
+    },
+    {
+      "id": "E_lod1",
+      "url": "bus_lab.html?load=35&wait=12&lod=1&scheme=blueprint&route=LX&cam=34front",
+      "errors": []
+    },
+    {
+      "id": "E_lod2",
+      "url": "bus_lab.html?load=35&wait=12&lod=2&scheme=blueprint&route=LX&cam=34front",
+      "errors": []
+    },
+    {
+      "id": "F_matrix",
+      "url": "bus_lab.html?load=35&wait=12&lod=0&scheme=matrix&route=LX&cam=34front",
+      "errors": []
+    },
+    {
+      "id": "F_blueprint",
+      "url": "bus_lab.html?load=35&wait=12&lod=0&scheme=blueprint&route=LX&cam=34front",
+      "errors": []
+    },
+    {
+      "id": "F_red",
+      "url": "bus_lab.html?load=35&wait=12&lod=0&scheme=red&route=LX&cam=34front",
+      "errors": []
+    },
+    {
+      "id": "F_amber",
+      "url": "bus_lab.html?load=35&wait=12&lod=0&scheme=amber&route=LX&cam=34front",
+      "errors": []
+    },
+    {
+      "id": "F_day",
+      "url": "bus_lab.html?load=35&wait=12&lod=0&scheme=day&route=LX&cam=34front",
+      "errors": []
+    },
+    {
+      "id": "G_reduced",
+      "url": "bus_lab.html?load=35&wait=12&lod=0&scheme=blueprint&route=LX&cam=34front",
+      "errors": []
+    },
+    {
+      "id": "S_0800_overview",
+      "url": "index.html?day=class&t=8:00&play=0",
+      "errors": []
+    },
+    {
+      "id": "S_1500_overview",
+      "url": "index.html?day=class&t=15:00&play=0",
+      "errors": []
+    },
+    {
+      "id": "S_2030_overview",
+      "url": "index.html?day=class&t=20:30&play=0",
+      "errors": []
+    },
+    {
+      "id": "S_1206_street_A1",
+      "url": "index.html?day=class&t=12:06&play=0&bus=A-1&cam=street",
+      "errors": []
+    },
+    {
+      "id": "S_0820_finals_follow_LX5",
+      "url": "index.html?day=finals&t=8:20&play=0&bus=LX-5&cam=follow",
+      "errors": []
+    },
+    {
+      "id": "S_1210_plan_EE4_day",
+      "url": "index.html?day=class&t=12:10&play=0&bus=EE-4&cam=plan&scheme=day",
+      "errors": []
+    }
+  ],
+  "perf": [
+    {
+      "id": "overview_1x",
+      "url": "index.html?day=class&t=8:30&speed=1&stats=1",
+      "fps": 75,
+      "workMs": 4.3,
+      "drawCalls": 132,
+      "kSegments": 35,
+      "qualityStep": 0,
+      "raw": "75 fps, 4.3 ms of work per frame, 132 draw calls, 35k line segments, quality step 0"
+    },
+    {
+      "id": "follow_LX5_quarter",
+      "url": "index.html?day=class&t=8:40&speed=0.25&bus=LX-5&cam=follow&stats=1",
+      "fps": 70,
+      "workMs": 4.2,
+      "drawCalls": 24,
+      "kSegments": 3,
+      "qualityStep": 0,
+      "raw": "70 fps, 4.2 ms of work per frame, 24 draw calls, 3k line segments, quality step 0"
+    },
+    {
+      "id": "street_A1_tenth",
+      "url": "index.html?day=class&t=12:00&speed=0.1&bus=A-1&cam=street&stats=1",
+      "fps": 76,
+      "workMs": 5.6,
+      "drawCalls": 9,
+      "kSegments": 1,
+      "qualityStep": 0,
+      "raw": "76 fps, 5.6 ms of work per frame, 9 draw calls, 1k line segments, quality step 0"
+    },
+    {
+      "id": "overview_1x_full",
+      "url": "index.html?day=class&t=8:30&speed=1&stats=1&adaptive=0",
+      "fps": 76,
+      "workMs": 4.3,
+      "drawCalls": 132,
+      "kSegments": 35,
+      "qualityStep": 0,
+      "raw": "76 fps, 4.3 ms of work per frame, 132 draw calls, 35k line segments, quality step 0"
+    },
+    {
+      "id": "follow_LX5_quarter_full",
+      "url": "index.html?day=class&t=8:40&speed=0.25&bus=LX-5&cam=follow&stats=1&adaptive=0",
+      "fps": 72,
+      "workMs": 4,
+      "drawCalls": 30,
+      "kSegments": 3,
+      "qualityStep": 0,
+      "raw": "72 fps, 4.0 ms of work per frame, 30 draw calls, 3k line segments, quality step 0"
+    },
+    {
+      "id": "street_A1_tenth_full",
+      "url": "index.html?day=class&t=12:00&speed=0.1&bus=A-1&cam=street&stats=1&adaptive=0",
+      "fps": 75,
+      "workMs": 5.7,
+      "drawCalls": 12,
+      "kSegments": 3,
+      "qualityStep": 0,
+      "raw": "75 fps, 5.7 ms of work per frame, 12 draw calls, 3k line segments, quality step 0"
+    }
+  ],
+  "errors": [],
+  "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+}
