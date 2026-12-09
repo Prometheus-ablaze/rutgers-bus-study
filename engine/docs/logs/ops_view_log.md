@@ -103,3 +103,11 @@ Changed:
 Checks: all pass (parity 177,156 agree). Blueprint, bus lab (top, driver close-up, 36 and 70 riders) and the 3D view load with no console errors.
 
 Open: whether 70 is the right total for these buses (photo count of the most crowded bus: about 33 seated + 15–25 standing).
+
+## 2026-12-08: the 3D view moves into the story
+
+- "The day" now shows the 3D view in its map box (`ops/index.html?embed=1` in an iframe); the page's player drives its clock by postMessage. A 3D/2D switch keeps the 2D map, which is also the fallback without WebGL 2.
+- The opening scene and the chapters' "in 3D" buttons jump to moments taken from the run's results: the busiest hour, the worst stop-hour for students left behind, and a full bus leaving that stop. Lab and exam-day replays play in 3D.
+- Under the title, one line states the finding (share of trips late, average minutes late, and whether full buses cause most of it).
+- Full-screen page: Slow/Normal/Fast speeds; Overview/Follow/Street camera buttons (plan stays on key 4); bus list behind a Buses button and showing only buses on the road; colours moved into Settings; "Back to the story" in place of Exit. With no time in the link it opens on the rush, following the bus about to leave people behind.
+- Readability: routes drawn as 2.2 px lines (`look.json` `lines.routeWidth`), larger campus names, bigger left-behind bursts. Fixed a bug where all campus labels shared one key, so only Cook/Douglass was ever placed.

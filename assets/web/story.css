@@ -69,6 +69,24 @@ a { color: var(--served-deep); text-underline-offset: 3px; }
 .dot-full { background: var(--served-deep); }
 .ring { border: 2px solid var(--late); width: 12px !important; height: 12px !important; }
 
+/* the finding, said once, under the title */
+.finding { font-family: var(--display); font-size: clamp(22px, 2vw, 28px); line-height: 1.15; font-weight: 600; color: var(--ink); margin: 14px 0 0; max-width: 17em; }
+.finding b { color: var(--late-text); font-weight: 700; }
+
+/* 3D view inside the map box (ops/index.html?embed=1); the 2D canvas is the fallback */
+#map3d { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+#map3d[hidden] { display: none; }
+.map-wrap[data-mode="3d"] #map, .map-wrap[data-mode="3d"] .l2d, .map-wrap[data-mode="2d"] .l3d { display: none; }
+.mode { position: absolute; left: 16px; top: 14px; display: flex; gap: 4px; background: rgba(255,255,255,.9); padding: 3px; border-radius: 999px; }
+.mode[hidden] { display: none; }
+.mode .chip { padding: 4px 14px; }
+.l3d .hint { color: var(--ink-3); }
+.sw-bus, .sw-full { width: 18px !important; height: 8px !important; border-radius: 2px !important; border: 1.5px solid #14171c; }
+.sw-full { border-color: #d7141e; background: #d7141e; }
+.l3d .ring { border-color: #d7141e; }
+.see3d { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; }
+.see3d .ico { width: 20px; height: 20px; }
+
 .player { grid-area: player; display: grid; grid-template-columns: auto auto 1fr auto; gap: 16px; align-items: center; }
 .btn.icon { width: 52px; height: 52px; padding: 0; display: inline-grid; place-items: center; background: var(--ink); color: #fff; border-color: var(--ink); }
 .btn.icon .ico { width: 24px; height: 24px; }

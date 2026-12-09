@@ -45,7 +45,7 @@ select, input[type=search] { background: var(--bg); border: 1px solid var(--bric
 :focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
 
 /* fleet list */
-.fleet { top: var(--top-h, 64px); left: 10px; width: 230px; bottom: 150px; display: flex; flex-direction: column; padding: 10px; gap: 8px; }
+.fleet { display: none; top: var(--top-h, 64px); left: 10px; width: 230px; bottom: 150px; flex-direction: column; padding: 10px; gap: 8px; }
 .fleet-head { display: flex; justify-content: space-between; align-items: baseline; }
 .fleet-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; scrollbar-width: thin; scrollbar-color: var(--brick) transparent; }
 .fleet-list .route { margin: 8px 0 3px; color: var(--signal-text); font-weight: 600; }
@@ -59,6 +59,8 @@ select, input[type=search] { background: var(--bg); border: 1px solid var(--bric
 .fleet-list .full { color: var(--hot); }
 .fleet-list .off { opacity: 0.38; }
 .fleet-list .n { text-align: right; }
+
+html.show-fleet .fleet { display: flex; }
 
 /* followed bus */
 .track { top: var(--top-h, 64px); right: 10px; width: 340px; bottom: 150px; display: flex; flex-direction: column; padding: 10px; gap: 8px; overflow-y: auto; }
@@ -96,7 +98,9 @@ select, input[type=search] { background: var(--bg); border: 1px solid var(--bric
 .tag.stop { color: var(--paper); }
 .tag.stop b { color: var(--signal-text); font-weight: 600; }
 .tag.stop.hot b { color: var(--hot); }
-.tag.campus { background: none; border: 0; color: var(--brick); font-size: 15px; letter-spacing: .02em; }
+.tag.campus { background: none; border: 0; color: var(--paper); font-size: 20px; font-weight: 600; letter-spacing: .02em;
+  text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 10px var(--bg); }
+.tag.stop b { font-size: 13px; }
 .tag.bus { border-left-color: var(--hot); color: var(--hot); font-weight: 600; }
 .tag.gap { border-left-color: var(--signal); }
 .tag.left { color: var(--hot); border-left-color: var(--hot); }
@@ -118,7 +122,8 @@ select, input[type=search] { background: var(--bg); border: 1px solid var(--bric
   .track { top: auto; left: 10px; right: 10px; width: auto; bottom: 150px; height: 46vh; }
   .inspect { height: 160px; }
   .top { gap: 8px; }
-  .cams, .scheme { display: none; }
+  .cams { display: none; }
+  #fleetBtn { display: none; }
   .clock { font-size: 18px; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -143,7 +148,25 @@ html.light .fleet-list button:hover { background: color-mix(in srgb, var(--rust)
 html.light .fleet-list button[aria-current="true"] { outline: 0; background: color-mix(in srgb, var(--hot) 8%, transparent); box-shadow: inset 2px 0 0 var(--hot); }
 html.light .inspect { border-color: var(--ember); border-radius: 8px; overflow: hidden; }
 html.light .tag { background: color-mix(in srgb, #fff 85%, transparent); border-radius: 0 3px 3px 0; }
-html.light .tag.campus { background: none; color: var(--rust); font-weight: 600; text-transform: none; }
+html.light .tag.campus { background: none; color: var(--brick); font-weight: 600; text-transform: none; }
 html.light .track-head h2 { color: var(--signal); }
 html.light .facts .big { color: var(--signal); }
 html.light .stats { border-radius: 6px; }
+
+/* embedded in the story page (?embed=1): the page's player, clock and legend replace the HUD;
+   only the camera buttons and a compact followed-bus card stay */
+html.embed .top { left: auto; right: 10px; top: 10px; padding: 4px; display: flex !important; }
+html.embed .top > :not(.cams) { display: none; }
+html.embed .top .cams { display: flex; }
+html.embed .fleet, html.embed .bottom, html.embed .help { display: none !important; }
+html.embed .track { top: 54px; right: 10px; left: auto; bottom: auto; width: 230px; height: auto; max-height: calc(100% - 110px); gap: 4px; padding: 8px 10px; }
+html.embed .track .inspect, html.embed .track .spark, html.embed .track .track-nav { display: none; }
+html.embed .track-head h2 { font-size: 16px; }
+html.embed .facts { font-size: 13px; }
+html.embed .stats { bottom: 10px; }
+@media (max-width: 520px) {
+  html.embed .track { width: 190px; }
+  html.embed .facts dt:nth-of-type(n+3), html.embed .facts dd:nth-of-type(n+3) { display: none; }
+}
+html.embed .facts { grid-template-columns: auto auto; }
+html.embed .facts dd { overflow-wrap: anywhere; }

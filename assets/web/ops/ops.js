@@ -16,9 +16,13 @@ import * as RP from './replay.js?v=20261205m';
 
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
+// ?embed=1: the view sits inside the story page, whose player drives the clock (see the message handler near the end)
+const EMBED = Q.get('embed') === '1';
+if (EMBED) document.documentElement.classList.add('embed');
+const toParent = m => { if (EMBED && parent !== window) parent.postMessage(Object.assign({ ru: true }, m), location.origin); };
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SIM_SEC_PER_MS = 60 / 90;            // 1x = the 2D map's pace, about 11 simulated minutes per second
-const SPEEDS = [['Real time', 1 / (SIM_SEC_PER_MS * 1000)], ['0.05×', 0.05], ['0.1×', 0.1], ['¼×', 0.25], ['½×', 0.5], ['1×', 1], ['4×', 4], ['16×', 16]];
+const SPEEDS = [['Slow', 0.25], ['Normal', 1], ['Fast', 4]];
 const CAMS = [['overview', 'Overview', '1'], ['follow', 'Follow', '2'], ['street', 'Street', '3'], ['plan', 'Plan', '4']];
 const easeOut = x => 1 - Math.pow(1 - x, 4);
 const easeInOut = x => (x < 0.5 ? 16 * x ** 5 : 1 - Math.pow(-2 * x + 2, 5) / 2); // close to cubic-bezier(.77,0,.175,1)
@@ -37,6 +41,7 @@ try {
   if (!renderer.capabilities.isWebGL2) throw new Error('no webgl2');
 } catch (e) {
   $('fallback').hidden = false;
+  toParent({ type: 'nowebgl' });
   throw e;
 }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -163,14 +168,15 @@ for (const c of GEO.campuses) {
   for (const ring of c.rings) for (let i = 1; i < ring.length; i++) s.push(ring[i - 1][0], 0.5, -ring[i - 1][1], ring[i][0], 0.5, -ring[i][1]);
   world.add(lines(s, mat('rust')));
   const all = c.rings.flat(), cx = all.reduce((a, p) => a + p[0], 0) / all.length, cy = all.reduce((a, p) => a + p[1], 0) / all.length;
-  addTag('campus', c.name, geoToWorld(cx, cy), 'campus');
+  addTag('campus:' + c.name, c.name, geoToWorld(cx, cy), 'campus');
 }
 const routeObjs = {};
+const routeMat = { rust: fatMat('rust', LOOK.lines.routeWidth ?? 2, 1), brick: fatMat('brick', LOOK.lines.routeWidth ?? 2, 1) };
 for (const [name, r] of Object.entries(GEO.routes)) {
   RP.prepareShape(r);
   const s = [];
   for (let i = 1; i < r.shape.length; i++) s.push(r.shape[i - 1][0], 1.5, -r.shape[i - 1][1], r.shape[i][0], 1.5, -r.shape[i][1]);
-  const idle = lines(s, mat('rust'));
+  const idle = fat(s, routeMat.rust);
   const lit = fat(s.map((v, i) => (i % 3 === 1 ? 2 : v)), fatMat('signal', 2.2, 0.9)); lit.visible = false;
   world.add(idle, lit);
   routeObjs[name] = { idle, lit, total: s.length / 3 };
@@ -220,10 +226,10 @@ function buildLod0(b) {
   Object.assign(b, { lod0Built: true, lod0lit: lit, riders, wheels });
 }
 
-function loadDay(name) {
+function loadDay(name, rep, cap) {
   dayName = name;
-  const src = name === 'finals' ? window.FINALS : window.STORY;
-  R = RP.buildReplay(src.replay, CAP);
+  const src = rep || (name === 'finals' ? window.FINALS : window.STORY).replay;
+  R = RP.buildReplay(src, cap || CAP);
   for (const b of fleet) fleetRoot.remove(b.root);
   fleet = R.vehicles.map(makeBus);
   precomputeScrub();
@@ -231,7 +237,7 @@ function loadDay(name) {
   lastEventIdx = -1;
   if (tracked && !R.byId[tracked.v.id]) release(true);
   else if (tracked) tracked = fleet.find(b => b.v.id === tracked.v.id);
-  $('day').value = name;
+  if (name !== 'custom') $('day').value = name;
 }
 async function ensureFinals() {
   if (window.FINALS) return;
@@ -285,9 +291,9 @@ gapTags.forEach(g => (g.show = false));
 /* ------------------------------------------------------------------ left-behind bursts and bunching links */
 const bursts = [];
 const burstGeom = (() => { const p = []; for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; p.push(Math.cos(a), 1, Math.sin(a)); } return geom(p); })();
-function burst(stopIdx, waiting) {
+function burst(stopIdx, waiting) {  // size 6: the strongest mark on screen
   const s = stopObjs[stopIdx];
-  const pts = new THREE.Points(burstGeom, new THREE.PointsMaterial({ color: C.hot, size: 4, sizeAttenuation: false, transparent: true, fog: true }));
+  const pts = new THREE.Points(burstGeom, new THREE.PointsMaterial({ color: C.hot, size: 6, sizeAttenuation: false, transparent: true, fog: true }));
   pts.position.copy(s.pos); scene.add(pts);
   bursts.push({ pts, born: performance.now(), stopIdx });
   s.hotUntil = performance.now() + 6000;
@@ -360,7 +366,7 @@ function setCam(mode, viaKeyboard = false) {
   else { const pose = busPose(tracked, mode); startGlide(pose, viaKeyboard ? 0 : undefined); }
 }
 function buildCamButtons() {
-  for (const [id, label, key] of CAMS) {
+  for (const [id, label, key] of CAMS.filter(([id]) => id !== 'plan')) {
     const b = document.createElement('button');
     b.className = 'chip'; b.textContent = label; b.dataset.cam = id; b.title = `${label} (${key})`;
     b.onclick = () => setCam(id);
@@ -374,7 +380,7 @@ function track(b, viaKeyboard = false) {
   tracked = b;
   $('track').hidden = false;
   $('trackTitle').textContent = 'Bus ' + b.v.sign;
-  for (const [name, o] of Object.entries(routeObjs)) { o.lit.visible = name === b.v.route; o.idle.material = mat(name === b.v.route ? 'brick' : 'rust'); }
+  for (const [name, o] of Object.entries(routeObjs)) { o.lit.visible = name === b.v.route; o.idle.material = routeMat[name === b.v.route ? 'brick' : 'rust']; }
   busTag.show = true;
   inspectSetBus(b);
   if (camMode === 'overview') setCam('follow', viaKeyboard);
@@ -386,7 +392,7 @@ function release(viaKeyboard = false) {
   if (!tracked) return;
   tracked = null;
   $('track').hidden = true;
-  for (const o of Object.values(routeObjs)) { o.lit.visible = false; o.idle.material = mat('rust'); }
+  for (const o of Object.values(routeObjs)) { o.lit.visible = false; o.idle.material = routeMat.rust; }
   busTag.show = false; gapTags.forEach(g => (g.show = false));
   setCam('overview', viaKeyboard);
   markFleetList();
@@ -525,11 +531,12 @@ function drawInspect(now, dt) {
 }
 
 /* ------------------------------------------------------------------ HUD: fleet list, facts, log, scrubber */
+const routeHeads = {};
 function buildFleetList() {
   const ul = $('fleetList'); ul.innerHTML = '';
   let route = null;
   for (const b of fleet) {
-    if (b.v.route !== route) { route = b.v.route; const li = document.createElement('li'); li.className = 'route'; li.textContent = 'Route ' + route; ul.appendChild(li); }
+    if (b.v.route !== route) { route = b.v.route; const li = document.createElement('li'); li.className = 'route'; li.textContent = 'Route ' + route; ul.appendChild(li); routeHeads[route] = li; }
     const li = document.createElement('li');
     li.innerHTML = `<button type="button"><span>${b.v.sign}</span><span class="bar"><i></i></span><span class="n"></span></button>`;
     li.firstChild.onclick = e => track(b, e.detail === 0);
@@ -547,8 +554,9 @@ function updateFleetList() {
     btn.querySelector('i').style.width = (100 * Math.min(1, load / CAP)) + '%';
     btn.querySelector('.n').textContent = p ? load : 'off';
     btn.setAttribute('aria-label', `${b.v.sign}, ${p ? load + ' riders' : 'not in service'}`);
-    b.li.hidden = q && !b.v.sign.toLowerCase().includes(q) && !b.v.route.toLowerCase().startsWith(q);
+    b.li.hidden = !p || (q && !b.v.sign.toLowerCase().includes(q) && !b.v.route.toLowerCase().startsWith(q));
   }
+  for (const [r, li] of Object.entries(routeHeads)) li.hidden = !fleet.some(b => b.v.route === r && !b.li.hidden);
   $('fleetCount').textContent = `${on} of ${fleet.length}`;
   $('inservice').textContent = `${on} buses on the road`;
 }
@@ -645,6 +653,7 @@ function drawScrub() {
 /* ------------------------------------------------------------------ URL */
 let lastUrl = 0;
 function syncUrl(now) {
+  if (EMBED) return;
   if (!now && performance.now() - lastUrl < 1000) return;
   lastUrl = performance.now();
   const u = new URLSearchParams();
@@ -689,13 +698,13 @@ function intro() {
   cv.style.opacity = 1;
   return now => {
     const k = clamp((now - start) / dur, 0, 1);
-    for (const o of Object.values(routeObjs)) o.idle.geometry.setDrawRange(0, Math.floor(easeOut(k) * o.total / 2) * 2);
+    for (const o of Object.values(routeObjs)) o.idle.geometry.instanceCount = Math.floor(easeOut(k) * o.total / 2);
     fleetRoot.visible = k > 0.55;
     ctx.globalAlpha = 0.18; ctx.fillStyle = C.bg; ctx.fillRect(0, 0, innerWidth, innerHeight); ctx.globalAlpha = 1;
     ctx.fillStyle = col(C.rain || 'signal'); ctx.font = '15px ' + getComputedStyle(document.body).fontFamily;
     drops.forEach((d, i) => { ctx.fillText(glyphs[(Math.random() * glyphs.length) | 0], i * 18, d * 18); drops[i] = d + 1; });
     cv.style.opacity = String(1 - easeOut(k));
-    if (k >= 1) { cv.style.opacity = 0; for (const o of Object.values(routeObjs)) o.idle.geometry.setDrawRange(0, Infinity); fleetRoot.visible = true; return true; }
+    if (k >= 1) { cv.style.opacity = 0; for (const o of Object.values(routeObjs)) o.idle.geometry.instanceCount = Infinity; fleetRoot.visible = true; return true; }
     return false;
   };
 }
@@ -709,6 +718,7 @@ function frame(now) {
   renderer.info.reset();
   const dtMs = Math.min(100, now - lastFrame); lastFrame = now;
   const prevT = state.t;
+  if (EMBED && embedT !== null) { state.t = embedT; embedT = null; }
   if (state.playing) state.t += dtMs * SIM_SEC_PER_MS * state.speed;
   if (state.t > R.tMax + 600) { state.t = R.tMax + 600; setPlaying(false); }
 
@@ -845,6 +855,7 @@ $('release').onclick = e => release(e.detail === 0);
 $('prevBus').onclick = e => stepRoute(-1, e.detail === 0);
 $('nextBus').onclick = e => stepRoute(1, e.detail === 0);
 $('logMine').onchange = () => updateLog(true);
+$('fleetBtn').onclick = () => { const on = document.documentElement.classList.toggle('show-fleet'); $('fleetBtn').setAttribute('aria-expanded', on); };
 $('helpBtn').onclick = () => { const h = $('help'); h.hidden = !h.hidden; $('helpBtn').setAttribute('aria-expanded', !h.hidden); };
 $('day').onchange = async e => { if (e.target.value === 'finals') await ensureFinals(); loadDay(e.target.value); syncUrl(true); };
 $('search').addEventListener('keydown', e => {
@@ -861,11 +872,52 @@ addEventListener('keydown', e => {
   else if (k === ']') stepRoute(1, true);
   else if (k === ',' || k === '<') { if (!state.playing) seek(state.t - (e.shiftKey ? 60 : 10)); }
   else if (k === '.' || k === '>') { if (!state.playing) seek(state.t + (e.shiftKey ? 60 : 10)); }
-  else if (k === '/') { e.preventDefault(); $('search').focus(); }
+  else if (k === '/') { e.preventDefault(); document.documentElement.classList.add('show-fleet'); $('fleetBtn').setAttribute('aria-expanded', true); $('search').focus(); }
   else if (k === 'Escape') { if (!$('help').hidden) $('help').hidden = true; else release(true); }
 });
 $('exit').addEventListener('click', () => { $('exit').href = `../index.html?t=${RP.hhmm(state.t)}#day`; });
 document.addEventListener('visibilitychange', () => { lastFrame = performance.now(); });
+
+/* ------------------------------------------------------------------ story moments */
+// the stop and hour with the most full departures; start a few minutes before the first one there
+function rushMoment() {
+  const n = {};
+  for (const e of R.events) { const k = e.stop + '@' + Math.floor(e.t / 3600); n[k] = (n[k] || 0) + 1; }
+  const best = Object.entries(n).sort((a, b) => b[1] - a[1])[0];
+  if (!best) return null;
+  const [stop, hour] = best[0].split('@').map(Number);
+  return fullBusMoment(hour * 3600 - 300, stop);
+}
+// the first full departure at or after t (at the given stop if any) whose bus is already on the road at t - lead
+function fullBusMoment(t, stop = -1, lead = 240) {
+  for (const e of R.events) {
+    if (e.t < t || (stop >= 0 && e.stop !== stop)) continue;
+    const bus = fleet.find(x => x.v.id === e.v), t0 = Math.max(t, e.t - lead);
+    if (bus && RP.busAt(bus.v, t0)) return { t: t0, bus, stop: e.stop };
+  }
+  return null;
+}
+function lookAtStop(i) {
+  const s = stopObjs[i]; if (!s) return;
+  release(true);
+  startGlide({ pos: s.pos.clone().add(new THREE.Vector3(0, 420, 520)), target: s.pos.clone() });
+}
+
+/* ------------------------------------------------------------------ embedded: messages from the story page */
+let embedT = null;
+if (EMBED) addEventListener('message', ev => {
+  const m = ev.data;
+  if (ev.origin !== location.origin || !m || !m.ru) return;
+  if (m.type === 'time') embedT = m.t;
+  else if (m.type === 'replay') { loadDay(m.day || 'custom', m.rep, m.cap); seek(state.t); }
+  else if (m.type === 'focus') {
+    if (m.t != null) { embedT = null; seek(m.t); }
+    const stop = m.stop ? stopObjs.findIndex(o => o.name === m.stop) : -1;
+    if (m.kind === 'stop') lookAtStop(stop);
+    else if (m.kind === 'fullbus') { const f = fullBusMoment(state.t, stop) || fullBusMoment(state.t); if (f) { placeBus(f.bus, state.t, 1); track(f.bus); } }
+    else { release(true); setCam('overview'); }
+  }
+});
 
 /* ------------------------------------------------------------------ start */
 if (dayName === 'finals') { try { await ensureFinals(); } catch { dayName = 'class'; } }
@@ -884,5 +936,13 @@ if (wanted) {
   if (wanted.visible) { const pose = busPose(wanted, camMode === 'overview' ? 'follow' : camMode); camera.position.copy(pose.pos); controls.target.copy(pose.target); }
 }
 seek(state.t);
+// with no time or bus in the link, open on the busiest moment: just before the stop and hour with the most
+// full departures, following the bus that is about to leave people behind
+if (!EMBED && !Q.get('t') && !wanted) {
+  const m = rushMoment();
+  if (m) { seek(m.t); placeBus(m.bus, m.t, 1); track(m.bus, true); }
+}
+if (EMBED) setPlaying(false);
 introStep = intro();
+toParent({ type: 'ready' });
 requestAnimationFrame(frame);

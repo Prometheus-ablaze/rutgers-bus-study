@@ -77,6 +77,8 @@
     const cumOn = [0], cumLate = [0];
     for (let i = 0; i < nb; i++) { cumOn.push(cumOn[i] + on[i]); cumLate.push(cumLate[i] + late[i]); }
     R = { stops, vehicles, stopWait, seg, on, late, cumOn, cumLate, label };
+    current = { rep, cap };
+    if (ready3d) send3dReplay();
     $('replaySource').textContent = 'Showing: ' + label;
     $('replaySource').hidden = label === "today's timetable";
     fitMap(); drawScrub(); render();
@@ -132,8 +134,19 @@
   }
   let hoverStop = -1;
   function render() {
-    if (!R || !P) return;
+    if (!R) return;
     const t = state.t;
+    if (mode === '2d' && P) draw2d(t);
+    // clock + tallies
+    const [c, ap] = clockParts(t);
+    $('clock').textContent = c; $('ampm').textContent = ap;
+    const fb = (t - T0) / BIN, i = Math.max(0, Math.min(R.on.length, Math.floor(fb))), fr = Math.max(0, Math.min(1, fb - i));
+    const on = R.cumOn[i] + (i < R.on.length ? R.on[i] * fr : 0), late = R.cumLate[i] + (i < R.late.length ? R.late[i] * fr : 0);
+    $('nOn').textContent = fmt(on); $('nLate').textContent = fmt(late);
+    movePlayhead();
+    if (mode === '3d' && ready3d) post3d({ type: 'time', t });
+  }
+  function draw2d(t) {
     ctx.clearRect(0, 0, P.W, P.H);
     // network
     const maxSeg = Math.max(...Object.values(R.seg));
@@ -173,13 +186,6 @@
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(x, y, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
-    // clock + tallies
-    const [c, ap] = clockParts(t);
-    $('clock').textContent = c; $('ampm').textContent = ap;
-    const fb = (t - T0) / BIN, i = Math.max(0, Math.min(R.on.length, Math.floor(fb))), fr = Math.max(0, Math.min(1, fb - i));
-    const on = R.cumOn[i] + (i < R.on.length ? R.on[i] * fr : 0), late = R.cumLate[i] + (i < R.late.length ? R.late[i] * fr : 0);
-    $('nOn').textContent = fmt(on); $('nLate').textContent = fmt(late);
-    movePlayhead();
   }
   canvas.addEventListener('pointermove', e => {
     if (!R) return;
@@ -217,9 +223,67 @@
     if (p) { if (state.t >= T1) state.t = T0; requestAnimationFrame(tick); }
   }
   $('play').addEventListener('click', () => setPlaying(!state.playing));
-  document.querySelectorAll('.chip[data-speed]').forEach(b => b.addEventListener('click', () => {
-    state.speed = +b.dataset.speed;
-    document.querySelectorAll('.chip[data-speed]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  function setSpeed(v) {
+    state.speed = v;
+    document.querySelectorAll('.chip[data-speed]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.speed === v)));
+  }
+  document.querySelectorAll('.chip[data-speed]').forEach(b => b.addEventListener('click', () => setSpeed(+b.dataset.speed)));
+
+  /* ================================================================ 3D view in the map box */
+  // ops/index.html?embed=1 in an iframe; this page's player drives its clock by postMessage.
+  // The 2D canvas stays as the fallback (no WebGL 2) and behind the 2D switch.
+  const wrap = document.querySelector('.map-wrap'), frame3d = $('map3d');
+  const hasGL2 = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })();
+  let mode = '2d', ready3d = false, current = null;
+  const pending3d = [];
+  function post3d(m) {
+    if (!ready3d) { if (m.type !== 'time') pending3d.push(m); return; }
+    frame3d.contentWindow.postMessage(Object.assign({ ru: true }, m), location.origin);
+  }
+  function send3dReplay() {
+    const base = current.rep === S.replay;
+    post3d({ type: 'replay', day: base ? 'class' : 'custom', rep: base ? undefined : current.rep, cap: current.cap });
+  }
+  function setMode(m) {
+    mode = m; wrap.dataset.mode = m; frame3d.hidden = m !== '3d';
+    document.querySelectorAll('#modeSwitch .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+    if (m === '3d' && !frame3d.getAttribute('src')) frame3d.src = 'ops/index.html?embed=1';
+    if (m === '2d' && R) fitMap();
+    render();
+  }
+  addEventListener('message', ev => {
+    const m = ev.data;
+    if (ev.origin !== location.origin || ev.source !== frame3d.contentWindow || !m || !m.ru) return;
+    if (m.type === 'ready') {
+      ready3d = true;
+      if (current && current.rep !== S.replay) send3dReplay();
+      pending3d.splice(0).forEach(post3d);
+      render();
+    } else if (m.type === 'nowebgl') { $('modeSwitch').hidden = true; setMode('2d'); }
+  });
+  document.querySelectorAll('#modeSwitch .chip').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+  // story moments: the chapters' "in 3D" buttons and the opening scene. The worst stop-hour for students
+  // left behind comes from the run's own results, so the scenes follow the data if the timetable changes.
+  function moment(kind) {
+    const worst = S.baseline.worstPassups[0];
+    const peak = S.baseline.boardingsByHour.reduce((a, r) => (r.boardings > a.boardings ? r : a)).hour;
+    if (kind === 'rush') return { t: peak * 3600 - 900, focus: { kind: 'overview' } };
+    if (kind === 'stop') return { t: worst.hour * 3600 - 600, focus: { kind: 'stop', stop: worst.stop } };
+    return { t: worst.hour * 3600 - 600, focus: { kind: 'fullbus', stop: worst.stop } };
+  }
+  function playMoment(kind, autoplay = true) {
+    const mo = moment(kind);
+    if (current && current.rep !== S.replay) loadReplay(S.replay, "today's timetable", 70);
+    state.t = Math.max(T0, Math.min(T1, mo.t));
+    setSpeed(0.25);
+    if (hasGL2) { setMode('3d'); post3d(Object.assign({ type: 'focus', t: state.t }, mo.focus)); }
+    render();
+    if (autoplay) setPlaying(true);
+  }
+  document.querySelectorAll('.see3d').forEach(b => b.addEventListener('click', () => {
+    location.hash = 'day';
+    setTimeout(() => playMoment(b.dataset.moment), 60);
   }));
 
   const scrub = $('scrub');
@@ -498,6 +562,7 @@
   window.RUStory = {
     replay(rep, label, capacity, startSec) {
       loadReplay(rep, label, capacity || 70);
+      if (hasGL2) { setMode('3d'); post3d({ type: 'focus', kind: 'overview', t: startSec || 7.5 * 3600 }); }
       state.t = startSec || 7.5 * 3600;
       fitMap(); drawScrub(); render();
       setPlaying(true);
@@ -516,7 +581,16 @@
     const s = Math.round(state.t), day = /exam day/.test(R.label) ? 'finals' : 'class';
     e.currentTarget.href = `ops/index.html?day=${day}&t=${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
   });
+  {
+    const cap = SC.diag_unlimited_capacity, b = B.classes;
+    $('finding').innerHTML = `<b>${Math.round(b.lateShare * 100)}%</b> of trips to class arrive late, by ${b.meanLatenessMin.toFixed(0)} minutes on average.` +
+      (cap && cap.classes.meanLatenessMin < b.meanLatenessMin / 2 ? ' Most of that comes from full buses.' : '');
+  }
+  $('modeSwitch').hidden = !hasGL2;
   const back = /^(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get('t') || '');
-  if (back) { let s = +back[1] * 3600 + +back[2] * 60; if (s < 4 * 3600) s += 24 * 3600; state.t = Math.min(T1, Math.max(T0, s)); render(); }
-  if (!reduceMotion) setPlaying(true); else { if (!back) state.t = 15 * 3600; render(); }
+  if (back) {
+    let s = +back[1] * 3600 + +back[2] * 60; if (s < 4 * 3600) s += 24 * 3600; state.t = Math.min(T1, Math.max(T0, s));
+    if (hasGL2) setMode('3d');
+    render(); if (!reduceMotion) setPlaying(true);
+  } else playMoment('fullbus', !reduceMotion);
 })();

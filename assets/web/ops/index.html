@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;600&display=swap">
-<link rel="stylesheet" href="ops.css?v=20261205p">
+<link rel="stylesheet" href="ops.css?v=20261208e">
 <script type="importmap">
 { "imports": {
   "three": "../vendor/three/build/three.module.js",
@@ -34,12 +34,12 @@
   <div class="speeds" role="group" aria-label="Playback speed" id="speeds"></div>
   <div class="spacer"></div>
   <div class="cams" role="group" aria-label="Camera" id="cams"></div>
-  <label class="scheme">Colours <select id="scheme"></select></label>
-  <button class="btn ghost" id="helpBtn" aria-expanded="false" aria-controls="help">Keys</button>
-  <a class="btn ghost" id="exit" href="../index.html#day">Exit</a>
+  <button class="btn ghost" id="fleetBtn" aria-expanded="false" aria-controls="fleet">Buses</button>
+  <button class="btn ghost" id="helpBtn" aria-expanded="false" aria-controls="help">Settings</button>
+  <a class="btn ghost" id="exit" href="../index.html#day">Back to the story</a>
 </header>
 
-<aside class="fleet frame" aria-label="Buses">
+<aside class="fleet frame" id="fleet" aria-label="Buses">
   <div class="fleet-head">
     <h2>Buses on the road</h2>
     <span id="fleetCount" class="muted"></span>
@@ -75,10 +75,12 @@
 </footer>
 
 <div class="help frame" id="help" hidden>
+  <h2>Settings</h2>
+  <p><label class="scheme">Colours <select id="scheme"></select></label></p>
   <h2>Keys</h2>
   <dl>
     <dt>Space</dt><dd>Play or pause</dd>
-    <dt>1 2 3 4</dt><dd>Overview, follow, street level, plan</dd>
+    <dt>1 2 3 4</dt><dd>Overview, follow, street level, plan (straight down)</dd>
     <dt>[ and ]</dt><dd>Previous or next bus on the same route</dd>
     <dt>, and .</dt><dd>Step 10 seconds back or forward when paused (with Shift, 1 minute)</dd>
     <dt>/</dt><dd>Find a bus</dd>
@@ -100,6 +102,6 @@
 <script src="palette.js?v=20261205p"></script>
 <script src="../data/story_data.js?v=20261205p"></script>
 <script src="../data/geo_data.js?v=20261205p"></script>
-<script type="module" src="ops.js?v=20261205p"></script>
+<script type="module" src="ops.js?v=20261208b"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="story.css?v=20261205n">
+<link rel="stylesheet" href="story.css?v=20261208b">
 </head>
 <body>
 
@@ -35,6 +35,7 @@
 <header class="hero" id="top">
   <div class="hero-text">
     <h1>One simulated Wednesday on the Rutgers buses</h1>
+    <p class="finding" id="finding"></p>
     <div class="clock" aria-live="off"><span id="clock">6:00</span><span id="ampm">am</span></div>
     <dl class="tally">
       <div class="ontime"><dt><svg class="ico" aria-hidden="true"><use href="#i-ontime"/></svg>on time</dt><dd id="nOn">0</dd></div>
@@ -43,12 +44,23 @@
     <p class="tally-note">students reaching class so far</p>
     <p class="source" id="replaySource" hidden></p>
   </div>
-  <div class="map-wrap">
+  <div class="map-wrap" data-mode="2d">
+    <iframe id="map3d" title="3D replay of the buses: click a bus to follow it" hidden></iframe>
     <canvas id="map" aria-label="Animated map of buses and waiting students"></canvas>
     <div class="tip" id="mapTip" hidden></div>
-    <div class="legend" aria-hidden="true">
+    <div class="mode" role="group" aria-label="Map view" id="modeSwitch" hidden>
+      <button class="chip" data-mode="3d" aria-pressed="false">3D</button>
+      <button class="chip" data-mode="2d" aria-pressed="true">2D</button>
+    </div>
+    <div class="legend l2d" aria-hidden="true">
       <span class="fill"><i class="dot-empty"></i><i class="dot-half"></i><i class="dot-full"></i>bus, empty to full</span>
       <span><i class="ring"></i>left behind</span>
+    </div>
+    <div class="legend l3d" aria-hidden="true">
+      <span><i class="sw-bus"></i>bus</span>
+      <span><i class="sw-full"></i>full bus</span>
+      <span><i class="ring"></i>students left behind</span>
+      <span class="hint">Click a bus to follow it</span>
     </div>
   </div>
   <div class="player">
@@ -63,7 +75,7 @@
       <svg id="scrub" role="slider" tabindex="0" aria-label="Time of day. Above the line, arrivals on time; below, late, every 5 minutes" aria-valuemin="6" aria-valuemax="24"></svg>
       <div class="tip" id="scrubTip" hidden></div>
     </div>
-    <a class="btn" id="open3d" href="ops/index.html" title="Walk through the same moment in 3D"><svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg>3D</a>
+    <a class="btn" id="open3d" href="ops/index.html" title="Open the 3D view full screen, with the bus list and timeline"><svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg>Full screen</a>
   </div>
 </header>
 </div>
@@ -77,6 +89,7 @@
     <div class="prose">
       <h2>The day comes in waves</h2>
       <p id="wavesText"></p>
+      <button class="btn see3d" type="button" data-moment="rush"><svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg><span>Watch the busiest hour in 3D</span></button>
     </div>
     <figure><svg id="chartWaves" class="chart"></svg><figcaption>Bus boardings each hour, today's timetable</figcaption></figure>
   </section>
@@ -85,6 +98,7 @@
     <div class="prose">
       <h2>Where the line breaks</h2>
       <p id="breaksText"></p>
+      <button class="btn see3d" type="button" data-moment="stop"><svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg><span>See the worst stop in 3D</span></button>
     </div>
     <figure><svg id="chartBreaks" class="chart"></svg><figcaption>Times a student was left at the stop by a full bus, worst stop-hours</figcaption></figure>
   </section>
@@ -93,6 +107,7 @@
     <div class="prose">
       <h2>What the lateness is made of</h2>
       <p id="madeText"></p>
+      <button class="btn see3d" type="button" data-moment="fullbus"><svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg><span>Follow a full bus in 3D</span></button>
     </div>
     <figure><svg id="chartMade" class="chart"></svg><figcaption>Average minutes late, for students who arrive late</figcaption></figure>
     <figure class="wide"><svg id="chartSeg" class="chart"></svg><figcaption>Share of class trips that arrive late, by kind of trip</figcaption></figure>
@@ -157,7 +172,7 @@
     <div id="labResult" class="lab-result" hidden>
       <h3>Your day compared with today's timetable</h3>
       <div class="deltas" id="deltas"></div>
-      <button class="btn" id="replayBtn">Replay your day on the map</button>
+      <button class="btn" id="replayBtn">Replay your day in 3D</button>
     </div>
   </section>
 </main>
@@ -239,7 +254,7 @@
       <div class="prose">
         <h2>The simulated exam day</h2>
         <p id="finDayText"></p>
-        <div class="actions"><button class="btn primary" id="finReplay" type="button">Replay the exam day on the map</button> <a class="btn" href="ops/index.html?day=finals&amp;t=7:30">Replay it in 3D</a></div>
+        <div class="actions"><button class="btn primary" id="finReplay" type="button">Replay the exam day in 3D</button></div>
       </div>
       <figure><svg id="finHours" class="chart"></svg><div class="tip" id="finHoursTip" hidden></div><figcaption>Bus boardings each hour, simulated</figcaption></figure>
       <div class="table-wrap wide"><table class="data" id="finTable"></table></div>
@@ -352,10 +367,10 @@
 <script src="data/schedule_data.js?v=20261205j"></script>
 <script src="data/finals_data.js?v=20261205j"></script>
 <script src="data/compare_data.js?v=20261205j"></script>
-<script src="story.js?v=20261205o"></script>
+<script src="story.js?v=20261208a"></script>
 <script src="tabs.js?v=20261205n"></script>
 <script src="schedule.js?v=20261205j"></script>
 <script src="model.js?v=20261205j"></script>
-<script src="finals.js?v=20261205j"></script>
+<script src="finals.js?v=20261208a"></script>
 </body>
 </html>

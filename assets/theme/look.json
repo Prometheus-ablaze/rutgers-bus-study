@@ -5,6 +5,7 @@
     "coreWidth": 1.0,
     "haloWidth": 2.6,
     "haloOpacity": 0.85,
+    "routeWidth": 2.2,
     "coreTokenByState": {
       "idle": "paper",
       "stress": "hot"
