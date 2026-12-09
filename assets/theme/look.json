@@ -11,6 +11,9 @@
       "stress": "hot"
     }
   },
+  "camera": {
+    "isoDistance": 850
+  },
   "bloom": {
     "strength": 0.55,
     "radius": 0.25,

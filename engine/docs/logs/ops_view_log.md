@@ -111,3 +111,9 @@ Open: whether 70 is the right total for these buses (photo count of the most cro
 - Under the title, one line states the finding (share of trips late, average minutes late, and whether full buses cause most of it).
 - Full-screen page: Slow/Normal/Fast speeds; Overview/Follow/Street camera buttons (plan stays on key 4); bus list behind a Buses button and showing only buses on the road; colours moved into Settings; "Back to the story" in place of Exit. With no time in the link it opens on the rush, following the bus about to leave people behind.
 - Readability: routes drawn as 2.2 px lines (`look.json` `lines.routeWidth`), larger campus names, bigger left-behind bursts. Fixed a bug where all campus labels shared one key, so only Cook/Douglass was ever placed.
+
+## 2026-12-09: opening scene and first-page controls
+
+- Opens at 1:45 pm in an isometric view (45 degrees round, 35.26 down, `look.json` `camera.isoDistance` 850 m) of the stop where full buses will leave the most people behind in the next 45 minutes.
+- Speeds are Real-time, 4x and 10x of real time on both pages; 10x is the default.
+- First page: the 2D map is a minimap in the bottom-right corner (no 3D/2D switch; it fills the box only without WebGL 2), a touch icon bottom-left opens the full-screen view, no legends and no camera buttons. The followed-bus card offers "Back to overview". The full-screen view keeps its camera buttons.

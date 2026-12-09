@@ -115,17 +115,17 @@
     const lat0 = pts.reduce((a, s) => a + s.lat, 0) / pts.length, kx = Math.cos(lat0 * Math.PI / 180);
     const xs = pts.map(s => s.lon * kx), ys = pts.map(s => -s.lat);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-    const pad = 56, W = box.width, H = box.height;
-    const sc = Math.min((W - 2 * pad) / (maxX - minX), (H - 2 * pad - 30) / (maxY - minY));
-    const ox = (W - sc * (maxX - minX)) / 2, oy = (H - 30 - sc * (maxY - minY)) / 2;
-    P = { W, H, xy: s => [ox + (s.lon * kx - minX) * sc, oy + (-s.lat - minY) * sc] };
+    const mini = mode === '3d', pad = mini ? 16 : 56, foot = mini ? 0 : 30, W = box.width, H = box.height;
+    const sc = Math.min((W - 2 * pad) / (maxX - minX), (H - 2 * pad - foot) / (maxY - minY));
+    const ox = (W - sc * (maxX - minX)) / 2, oy = (H - foot - sc * (maxY - minY)) / 2;
+    P = { W, H, mini, k: mini ? 0.45 : 1, xy: s => [ox + (s.lon * kx - minX) * sc, oy + (-s.lat - minY) * sc] };
     R.stops.forEach(s => { [s.x, s.y] = P.xy(s); });
     // campus label anchors
     const groups = {};
     R.stops.forEach(s => { if (s.campus && s.campus !== 'Off-campus') (groups[s.campus] = groups[s.campus] || []).push(s); });
     P.campus = Object.entries(groups).map(([c, ss]) => {
       const x = ss.reduce((a, s) => a + s.x, 0) / ss.length, y = Math.min(...ss.map(s => s.y));
-      return { name: c, x, y: y - 26 };
+      return { name: c, x, y: y - (mini ? 8 : 26) };
     });
   }
   function lerpColor(a, b, f) {
@@ -136,7 +136,7 @@
   function render() {
     if (!R) return;
     const t = state.t;
-    if (mode === '2d' && P) draw2d(t);
+    if (P) draw2d(t);
     // clock + tallies
     const [c, ap] = clockParts(t);
     $('clock').textContent = c; $('ampm').textContent = ap;
@@ -148,32 +148,33 @@
   }
   function draw2d(t) {
     ctx.clearRect(0, 0, P.W, P.H);
+    const k = P.k;
     // network
     const maxSeg = Math.max(...Object.values(R.seg));
     ctx.lineCap = 'round';
     for (const [k, n] of Object.entries(R.seg)) {
       const [a, b] = k.split('-').map(Number), A = R.stops[a], B = R.stops[b];
-      ctx.strokeStyle = '#c9d1db'; ctx.lineWidth = 1.5 + 5 * Math.sqrt(n / maxSeg);
+      ctx.strokeStyle = '#c9d1db'; ctx.lineWidth = k * (1.5 + 5 * Math.sqrt(n / maxSeg));
       ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
     }
     // campus names
-    ctx.font = '600 22px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#7a8699';
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.lineJoin = 'round';
+    ctx.font = `600 ${P.mini ? 11 : 22}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#7a8699';
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6 * k; ctx.lineJoin = 'round';
     for (const c of P.campus) { ctx.strokeText(c.name, c.x, c.y); ctx.fillText(c.name, c.x, c.y); }
     // stops + people left waiting
     R.stops.forEach((s, i) => {
       const w = waitingAt(i, t);
       if (w > 0) {
-        const r = 6 + 2.2 * Math.sqrt(w);
-        ctx.fillStyle = 'rgba(232,89,12,0.12)'; ctx.strokeStyle = '#e8590c'; ctx.lineWidth = 2;
+        const r = P.mini ? Math.min(9, 2 + 0.3 * Math.sqrt(w)) : 6 + 2.2 * Math.sqrt(w);
+        ctx.fillStyle = 'rgba(232,89,12,0.12)'; ctx.strokeStyle = '#e8590c'; ctx.lineWidth = P.mini ? 1 : 2;
         ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        if (w >= 40) {
+        if (w >= 40 && !P.mini) {
           ctx.font = '600 15px "Barlow Condensed", sans-serif'; ctx.fillStyle = '#b43f00'; ctx.textAlign = 'left';
           ctx.fillText(fmt(w) + ' waiting', s.x + r + 4, s.y + 5);
         }
       }
-      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#172033'; ctx.lineWidth = i === hoverStop ? 2.5 : 1.5;
-      ctx.beginPath(); ctx.arc(s.x, s.y, i === hoverStop ? 5.5 : 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#172033'; ctx.lineWidth = P.mini ? 0.8 : i === hoverStop ? 2.5 : 1.5;
+      ctx.beginPath(); ctx.arc(s.x, s.y, P.mini ? 1.8 : i === hoverStop ? 5.5 : 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     });
     // buses
     for (const v of R.vehicles) {
@@ -183,8 +184,8 @@
       if (b.next !== undefined) { const B = R.stops[b.next]; x += (B.x - A.x) * b.f; y += (B.y - A.y) * b.f; }
       const f = Math.min(1, b.load / cap);
       ctx.fillStyle = lerpColor('#b6d5f8', '#0e3d7e', f);
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(x, y, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = P.mini ? 1 : 2;
+      ctx.beginPath(); ctx.arc(x, y, P.mini ? 3.2 : 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
   }
   canvas.addEventListener('pointermove', e => {
@@ -206,7 +207,8 @@
   canvas.addEventListener('pointerleave', () => { $('mapTip').hidden = true; hoverStop = -1; if (!state.playing) render(); });
 
   /* ================================================================ player + scrubber */
-  const state = { t: 7.5 * 3600, playing: false, speed: 1, last: 0 };
+  const REAL = 0.0015; // speed factor for one simulated second per second (1x is 90 ms a minute)
+  const state = { t: 7.5 * 3600, playing: false, speed: 10 * REAL, last: 0 };
   const SIM_SEC_PER_MS = 60 / 90; // 1x: one simulated minute every 90 ms, the day in about 100 s
   function tick(now) {
     if (!state.playing) return;
@@ -225,7 +227,7 @@
   $('play').addEventListener('click', () => setPlaying(!state.playing));
   function setSpeed(v) {
     state.speed = v;
-    document.querySelectorAll('.chip[data-speed]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.speed === v)));
+    document.querySelectorAll('.chip[data-speed]').forEach(x => x.setAttribute('aria-pressed', String(Math.abs(+x.dataset.speed - v) < 1e-9)));
   }
   document.querySelectorAll('.chip[data-speed]').forEach(b => b.addEventListener('click', () => setSpeed(+b.dataset.speed)));
 
@@ -246,9 +248,8 @@
   }
   function setMode(m) {
     mode = m; wrap.dataset.mode = m; frame3d.hidden = m !== '3d';
-    document.querySelectorAll('#modeSwitch .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
     if (m === '3d' && !frame3d.getAttribute('src')) frame3d.src = 'ops/index.html?embed=1';
-    if (m === '2d' && R) fitMap();
+    if (R) fitMap();
     render();
   }
   addEventListener('message', ev => {
@@ -259,15 +260,16 @@
       if (current && current.rep !== S.replay) send3dReplay();
       pending3d.splice(0).forEach(post3d);
       render();
-    } else if (m.type === 'nowebgl') { $('modeSwitch').hidden = true; setMode('2d'); }
+    } else if (m.type === 'nowebgl') setMode('2d');
   });
-  document.querySelectorAll('#modeSwitch .chip').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
   // story moments: the chapters' "in 3D" buttons and the opening scene. The worst stop-hour for students
   // left behind comes from the run's own results, so the scenes follow the data if the timetable changes.
+  const OPEN_T = 13.75 * 3600; // 1:45 pm: the opening scene (ops.js START_T matches)
   function moment(kind) {
     const worst = S.baseline.worstPassups[0];
     const peak = S.baseline.boardingsByHour.reduce((a, r) => (r.boardings > a.boardings ? r : a)).hour;
+    if (kind === 'open') return { t: OPEN_T, focus: { kind: 'crowd' } };
     if (kind === 'rush') return { t: peak * 3600 - 900, focus: { kind: 'overview' } };
     if (kind === 'stop') return { t: worst.hour * 3600 - 600, focus: { kind: 'stop', stop: worst.stop } };
     return { t: worst.hour * 3600 - 600, focus: { kind: 'fullbus', stop: worst.stop } };
@@ -276,7 +278,7 @@
     const mo = moment(kind);
     if (current && current.rep !== S.replay) loadReplay(S.replay, "today's timetable", 70);
     state.t = Math.max(T0, Math.min(T1, mo.t));
-    setSpeed(0.25);
+    setSpeed(10 * REAL);
     if (hasGL2) { setMode('3d'); post3d(Object.assign({ type: 'focus', t: state.t }, mo.focus)); }
     render();
     if (autoplay) setPlaying(true);
@@ -586,11 +588,10 @@
     $('finding').innerHTML = `<b>${Math.round(b.lateShare * 100)}%</b> of trips to class arrive late, by ${b.meanLatenessMin.toFixed(0)} minutes on average.` +
       (cap && cap.classes.meanLatenessMin < b.meanLatenessMin / 2 ? ' Most of that comes from full buses.' : '');
   }
-  $('modeSwitch').hidden = !hasGL2;
   const back = /^(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get('t') || '');
   if (back) {
     let s = +back[1] * 3600 + +back[2] * 60; if (s < 4 * 3600) s += 24 * 3600; state.t = Math.min(T1, Math.max(T0, s));
     if (hasGL2) setMode('3d');
     render(); if (!reduceMotion) setPlaying(true);
-  } else playMoment('fullbus', !reduceMotion);
+  } else playMoment('open', !reduceMotion);
 })();

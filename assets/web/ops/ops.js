@@ -22,7 +22,8 @@ if (EMBED) document.documentElement.classList.add('embed');
 const toParent = m => { if (EMBED && parent !== window) parent.postMessage(Object.assign({ ru: true }, m), location.origin); };
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SIM_SEC_PER_MS = 60 / 90;            // 1x = the 2D map's pace, about 11 simulated minutes per second
-const SPEEDS = [['Slow', 0.25], ['Normal', 1], ['Fast', 4]];
+const REAL = 1 / (SIM_SEC_PER_MS * 1000);  // speed factor for one simulated second per second
+const SPEEDS = [['Real-time', REAL], ['4×', 4 * REAL], ['10×', 10 * REAL]];
 const CAMS = [['overview', 'Overview', '1'], ['follow', 'Follow', '2'], ['street', 'Street', '3'], ['plan', 'Plan', '4']];
 const easeOut = x => 1 - Math.pow(1 - x, 4);
 const easeInOut = x => (x < 0.5 ? 16 * x ** 5 : 1 - Math.pow(-2 * x + 2, 5) / 2); // close to cubic-bezier(.77,0,.175,1)
@@ -306,7 +307,8 @@ bunchMat.userData.token = 'hot'; basicMats['bunch'] = bunchMat;
 const bunchLines = new THREE.LineSegments(bunchGeom, bunchMat); scene.add(bunchLines);
 
 /* ------------------------------------------------------------------ time */
-const state = { t: RP.parseTime(Q.get('t')) ?? 7.5 * 3600, playing: Q.get('play') !== '0', speed: +(Q.get('speed') || 1) };
+const START_T = 13.75 * 3600;             // 1:45 pm, the default opening time (the story page uses the same)
+const state = { t: RP.parseTime(Q.get('t')) ?? START_T, playing: Q.get('play') !== '0', speed: +(Q.get('speed') || 1) };
 let lastFrame = performance.now(), lastEventIdx = -1;
 
 function buildSpeedChips() {
@@ -314,8 +316,9 @@ function buildSpeedChips() {
   for (const [label, s] of SPEEDS) {
     const b = document.createElement('button');
     b.className = 'chip'; b.textContent = label; b.dataset.speed = s;
-    b.title = s < 0.01 ? 'One simulated second per second' : `About ${Math.max(1, Math.round(s * SIM_SEC_PER_MS * 1000 / 60))} simulated minute${Math.round(s * SIM_SEC_PER_MS * 1000 / 60) > 1 ? 's' : ''} per second`;
-    b.setAttribute('aria-label', (s < 0.01 ? 'Real time' : label + ' speed'));
+    const n = Math.round(s / REAL);
+    b.title = n === 1 ? 'One simulated second per second' : `${n} simulated seconds per second`;
+    b.setAttribute('aria-label', n === 1 ? 'Real-time speed' : `${n} times real time`);
     b.onclick = () => setSpeed(s);
     box.appendChild(b);
   }
@@ -879,14 +882,17 @@ $('exit').addEventListener('click', () => { $('exit').href = `../index.html?t=${
 document.addEventListener('visibilitychange', () => { lastFrame = performance.now(); });
 
 /* ------------------------------------------------------------------ story moments */
-// the stop and hour with the most full departures; start a few minutes before the first one there
-function rushMoment() {
+// the stop where full buses will leave the most people behind in the next 45 minutes
+function crowdStop(t, win = 2700) {
   const n = {};
-  for (const e of R.events) { const k = e.stop + '@' + Math.floor(e.t / 3600); n[k] = (n[k] || 0) + 1; }
+  for (const e of R.events) if (e.t >= t && e.t <= t + win) n[e.stop] = (n[e.stop] || 0) + e.waiting;
   const best = Object.entries(n).sort((a, b) => b[1] - a[1])[0];
-  if (!best) return null;
-  const [stop, hour] = best[0].split('@').map(Number);
-  return fullBusMoment(hour * 3600 - 300, stop);
+  return best ? +best[0] : -1;
+}
+// isometric: 45 degrees round, 35.26 degrees down, far enough out to see buses coming in
+function isoPose(pos) {
+  const dist = LOOK.camera?.isoDistance ?? 850, el = THREE.MathUtils.degToRad(35.26), az = THREE.MathUtils.degToRad(45), h = dist * Math.cos(el);
+  return { pos: pos.clone().add(new THREE.Vector3(h * Math.sin(az), dist * Math.sin(el), h * Math.cos(az))), target: pos.clone() };
 }
 // the first full departure at or after t (at the given stop if any) whose bus is already on the road at t - lead
 function fullBusMoment(t, stop = -1, lead = 240) {
@@ -899,8 +905,8 @@ function fullBusMoment(t, stop = -1, lead = 240) {
 }
 function lookAtStop(i) {
   const s = stopObjs[i]; if (!s) return;
-  release(true);
-  startGlide({ pos: s.pos.clone().add(new THREE.Vector3(0, 420, 520)), target: s.pos.clone() });
+  release(true); setCam('overview', true);
+  startGlide(isoPose(s.pos));
 }
 
 /* ------------------------------------------------------------------ embedded: messages from the story page */
@@ -914,6 +920,7 @@ if (EMBED) addEventListener('message', ev => {
     if (m.t != null) { embedT = null; seek(m.t); }
     const stop = m.stop ? stopObjs.findIndex(o => o.name === m.stop) : -1;
     if (m.kind === 'stop') lookAtStop(stop);
+    else if (m.kind === 'crowd') lookAtStop(crowdStop(state.t));
     else if (m.kind === 'fullbus') { const f = fullBusMoment(state.t, stop) || fullBusMoment(state.t); if (f) { placeBus(f.bus, state.t, 1); track(f.bus); } }
     else { release(true); setCam('overview'); }
   }
@@ -922,7 +929,7 @@ if (EMBED) addEventListener('message', ev => {
 /* ------------------------------------------------------------------ start */
 if (dayName === 'finals') { try { await ensureFinals(); } catch { dayName = 'class'; } }
 loadDay(dayName);
-setSpeed(SPEEDS.some(([, s]) => Math.abs(s - state.speed) < 1e-9) ? state.speed : 1);
+setSpeed(SPEEDS.some(([, s]) => Math.abs(s - state.speed) < 1e-9) ? state.speed : 10 * REAL);
 setPlaying(state.playing);
 applyScheme(schemeName);
 resize();
@@ -936,13 +943,11 @@ if (wanted) {
   if (wanted.visible) { const pose = busPose(wanted, camMode === 'overview' ? 'follow' : camMode); camera.position.copy(pose.pos); controls.target.copy(pose.target); }
 }
 seek(state.t);
-// with no time or bus in the link, open on the busiest moment: just before the stop and hour with the most
-// full departures, following the bus that is about to leave people behind
+// with no time or bus in the link, open at 1:45 pm looking at the stop about to crowd up
 if (!EMBED && !Q.get('t') && !wanted) {
-  const m = rushMoment();
-  if (m) { seek(m.t); placeBus(m.bus, m.t, 1); track(m.bus, true); }
+  lookAtStop(crowdStop(state.t));
 }
-if (EMBED) setPlaying(false);
+if (EMBED) { setPlaying(false); $('release').textContent = 'Back to overview'; }
 introStep = intro();
 toParent({ type: 'ready' });
 requestAnimationFrame(frame);
