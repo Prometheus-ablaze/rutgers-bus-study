@@ -23,7 +23,7 @@ const toParent = m => { if (EMBED && parent !== window) parent.postMessage(Objec
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SIM_SEC_PER_MS = 60 / 90;            // 1x = the 2D map's pace, about 11 simulated minutes per second
 const REAL = 1 / (SIM_SEC_PER_MS * 1000);  // speed factor for one simulated second per second
-const SPEEDS = [['Real-time', REAL], ['4×', 4 * REAL], ['10×', 10 * REAL]];
+const SPEEDS = [['Real-time', REAL], ['2×', 20 * REAL], ['Fast', 100 * REAL]];  // labels as asked: 2x is 20x real time
 const CAMS = [['overview', 'Overview', '1'], ['follow', 'Follow', '2'], ['street', 'Street', '3'], ['plan', 'Plan', '4']];
 const easeOut = x => 1 - Math.pow(1 - x, 4);
 const easeInOut = x => (x < 0.5 ? 16 * x ** 5 : 1 - Math.pow(-2 * x + 2, 5) / 2); // close to cubic-bezier(.77,0,.175,1)
@@ -56,6 +56,9 @@ controls.enableDamping = true;
 controls.maxPolarAngle = THREE.MathUtils.degToRad(86);
 controls.minDistance = 30;
 controls.maxDistance = 22000;
+// embedded in the scrolling story, the wheel and vertical touch drags scroll the page instead of zooming or turning
+// the view; drag with the mouse (or sideways with a finger) still turns it, and the full-screen view keeps zoom
+if (EMBED) { controls.enableZoom = false; renderer.domElement.style.touchAction = 'pan-y'; }
 scene.fog = new THREE.Fog(0x000000, 3000, 14000);
 
 // 8-bit buffers: the look has no high-dynamic-range lighting, and half-float buffers cost a third of the
@@ -929,7 +932,7 @@ if (EMBED) addEventListener('message', ev => {
 /* ------------------------------------------------------------------ start */
 if (dayName === 'finals') { try { await ensureFinals(); } catch { dayName = 'class'; } }
 loadDay(dayName);
-setSpeed(SPEEDS.some(([, s]) => Math.abs(s - state.speed) < 1e-9) ? state.speed : 10 * REAL);
+setSpeed(SPEEDS.some(([, s]) => Math.abs(s - state.speed) < 1e-9) ? state.speed : 20 * REAL);
 setPlaying(state.playing);
 applyScheme(schemeName);
 resize();

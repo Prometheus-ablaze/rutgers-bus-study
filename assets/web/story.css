@@ -300,3 +300,79 @@ ul.src li { margin-bottom: 4px; }
 pre.cmd { background: var(--ink); color: #e8eef6; padding: 12px 16px; border-radius: 10px; font-size: 14px; overflow-x: auto; }
 .block .actions { margin-top: 16px; }
 #finCmpTable td.txt { min-width: 190px; }
+
+/* ================================================================ the scrolling story
+   One page: the 3D hero, the question mark, Why late (3D beside it), Fixes, More detail.
+   The 3D view sits in a fixed stage; story.js moves it between states with data-state and sets --hero-p (0 to 1 as
+   the hero scrolls away), --q-dot and --q-text (the question mark). */
+:root { --nav-h: 57px; --player-h: 104px; --hero-p: 0; --q-dot: 0; --q-text: 0; --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); }
+#view-story:not([hidden]) { animation: none; } /* a transform here would pin the fixed stage to the view */
+#view-story > section, #view-story > main { position: relative; z-index: 2; scroll-margin-top: var(--nav-h); }
+
+.stage { position: fixed; z-index: 1; top: var(--nav-h); left: 0; right: 0; bottom: var(--player-h); overflow: hidden;
+  transition: top 520ms var(--ease-in-out), left 520ms var(--ease-in-out), right 520ms var(--ease-in-out), bottom 520ms var(--ease-in-out),
+    border-radius 520ms var(--ease-in-out), opacity 280ms ease; }
+.stage .map-wrap { position: absolute; inset: 0; min-height: 0; border-radius: 0; grid-area: auto; }
+.stage[data-state="hero"] { opacity: calc(1 - max(0, var(--hero-p) - 0.3) / 0.7); transform: scale(calc(1 - var(--hero-p) * 0.05));
+  filter: blur(calc(var(--hero-p) * 8px)); }
+.stage[data-state="off"] { opacity: 0; pointer-events: none; }
+.stage[data-state="side"] { top: calc(var(--nav-h) + 24px); bottom: 24px; left: 52%; right: clamp(16px, 4vw, 56px); border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(20,40,80,.06), 0 12px 32px rgba(20,40,80,.12); }
+
+/* hero: a tall section whose sticky layer holds the text over the 3D view and the player under it */
+#day.hero { display: block; height: 185vh; min-height: 0; padding: 0; }
+.hero-pin { position: sticky; top: var(--nav-h); height: calc(100vh - var(--nav-h)); display: flex; flex-direction: column;
+  justify-content: space-between; pointer-events: none; }
+.hero-pin > * { pointer-events: auto; }
+#day .hero-text { align-self: flex-start; margin: 20px clamp(16px, 4vw, 56px); padding: 18px 22px; max-width: 400px; border-radius: 20px;
+  background: rgba(243,245,247,.84); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2);
+  opacity: calc(1 - var(--hero-p) * 2.4); }
+#day .clock { font-size: clamp(64px, 7vw, 104px); margin: 18px 0 4px; }
+#day .tally { margin: 16px 0 4px; gap: 32px; }
+#day .tally dd { font-size: 40px; }
+#day .player { padding: 10px clamp(16px, 4vw, 56px) 12px; background: var(--paper); opacity: calc(1 - var(--hero-p) * 1.6); }
+
+/* the question mark between the hero and Why late */
+.qmark { height: 190vh; background: var(--paper); }
+.qmark-pin { position: sticky; top: var(--nav-h); height: calc(100vh - var(--nav-h)); display: grid; place-items: center; align-content: center; gap: 24px; padding: 0 24px; }
+.qm { width: clamp(110px, 16vw, 200px); height: auto; overflow: visible; }
+.qm-hook { fill: none; stroke: #d7141e; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.qm-dot { fill: #d7141e; opacity: var(--q-dot); transform-box: fill-box; transform-origin: center; transform: scale(calc(0.6 + 0.4 * var(--q-dot))); }
+.qmark h2 { text-align: center; max-width: 16em; margin: 0; opacity: var(--q-text); transform: translateY(calc((1 - var(--q-text)) * 10px)); }
+
+/* Why late: chapters in the left column, the 3D view beside them */
+.why-part { padding-right: calc(48% + 24px); }
+.why-part .chapter { grid-template-columns: 1fr; padding: 18vh 0; min-height: 80vh; }
+.why-part .chapter:first-child { border-top: 0; }
+.fixes-part, .more { background: var(--paper); }
+
+/* more detail: the pages that used to be tabs */
+.more { padding: 72px clamp(16px, 4vw, 56px) 96px; border-top: 1px solid var(--rule); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 8px; }
+.card { display: flex; flex-direction: column; gap: 6px; padding: 20px 22px; background: var(--panel); border-radius: 16px; text-decoration: none; color: var(--ink);
+  border: 1.5px solid transparent; transition: border-color 160ms ease, transform 160ms var(--ease-out); }
+.card b { font-family: var(--display); font-size: 24px; font-weight: 600; }
+.card span { color: var(--ink-2); font-size: 17px; line-height: 1.4; }
+.card:active { transform: scale(0.98); }
+@media (hover: hover) and (pointer: fine) { .card:hover { border-color: var(--ink-3); } }
+
+.tablist a[aria-current] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(23,32,51,.12); }
+
+@media (max-width: 860px) {
+  #day .hero-text { margin: 12px; padding: 12px 16px; max-width: calc(100% - 24px); }
+  #day .hero-text h1 { font-size: 22px; }
+  #day .finding { font-size: 19px; }
+  #day .clock { font-size: 56px; margin: 8px 0 0; }
+  #day .tally { margin: 8px 0 0; }
+  #day .tally dd { font-size: 30px; }
+  #day .tally-note { display: none; }
+  .stage[data-state="side"] { top: var(--nav-h); bottom: auto; height: 38vh; left: 0; right: 0; border-radius: 0 0 16px 16px; }
+  .why-part { padding-right: clamp(16px, 4vw, 56px); padding-top: 40vh; }
+  .why-part .chapter { padding: 8vh 0; min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage { transition: none; }
+  .stage[data-state="hero"] { transform: none; filter: none; }
+}
+#day.hero { pointer-events: none; }
+@media (max-width: 860px) { .stage[data-state="side"] { z-index: 3; } }

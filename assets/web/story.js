@@ -208,7 +208,7 @@
 
   /* ================================================================ player + scrubber */
   const REAL = 0.0015; // speed factor for one simulated second per second (1x is 90 ms a minute)
-  const state = { t: 7.5 * 3600, playing: false, speed: 10 * REAL, last: 0 };
+  const state = { t: 7.5 * 3600, playing: false, speed: 20 * REAL, last: 0 };
   const SIM_SEC_PER_MS = 60 / 90; // 1x: one simulated minute every 90 ms, the day in about 100 s
   function tick(now) {
     if (!state.playing) return;
@@ -278,15 +278,54 @@
     const mo = moment(kind);
     if (current && current.rep !== S.replay) loadReplay(S.replay, "today's timetable", 70);
     state.t = Math.max(T0, Math.min(T1, mo.t));
-    setSpeed(10 * REAL);
+    setSpeed(20 * REAL);
     if (hasGL2) { setMode('3d'); post3d(Object.assign({ type: 'focus', t: state.t }, mo.focus)); }
     render();
     if (autoplay) setPlaying(true);
   }
-  document.querySelectorAll('.see3d').forEach(b => b.addEventListener('click', () => {
-    location.hash = 'day';
-    setTimeout(() => playMoment(b.dataset.moment), 60);
-  }));
+
+  /* ================================================================ the scrolling story */
+  // The 3D view lives in a fixed stage (#stage). Under the hero it fills the screen and fades as the hero scrolls
+  // away: the text first, then the scene dims, shrinks a little and blurs. Over the question mark it is gone, and the
+  // replay pauses. Beside the Why late chapters it returns as a panel, and each chapter reaching the middle of the
+  // screen jumps it to that chapter's moment. Everything follows the scroll position, so scrolling back reverses it.
+  const stage = $('stage'), heroEl = $('day'), qEl = $('why'), whyEl = document.querySelector('.why-part');
+  const qHook = document.querySelector('.qm-hook'), rootStyle = document.documentElement.style;
+  const chapters = [...whyEl.querySelectorAll('.chapter[data-moment]')];
+  const clamp01 = x => Math.max(0, Math.min(1, x));
+  let stageState = 'hero', autoPaused = false, activeChapter = null;
+  function measure() {
+    rootStyle.setProperty('--nav-h', document.querySelector('.tabs').offsetHeight + 'px');
+    rootStyle.setProperty('--player-h', document.querySelector('.player').offsetHeight + 'px');
+  }
+  function onScroll() {
+    if (window.RUTabs && window.RUTabs.current() !== 'story') return;
+    const vh = innerHeight, hr = heroEl.getBoundingClientRect();
+    const p = clamp01(-hr.top / Math.max(1, hr.height - vh));
+    rootStyle.setProperty('--hero-p', p.toFixed(3));
+    const wr = whyEl.getBoundingClientRect();
+    const inWhy = wr.top < vh * 0.55 && wr.bottom > vh * 0.45;
+    const next = inWhy ? 'side' : p < 1 ? 'hero' : 'off';
+    if (next !== stageState) {
+      stageState = next; stage.dataset.state = next;
+      if (next === 'off') { if (state.playing) { autoPaused = true; setPlaying(false); } }
+      else if (autoPaused) { autoPaused = false; setPlaying(true); }
+    }
+    // the question mark draws itself across its section, then its dot and the question appear
+    const qr = qEl.getBoundingClientRect();
+    const qp = reduceMotion ? 1 : clamp01((vh - qr.top) / qr.height);
+    qHook.style.strokeDashoffset = String(1 - clamp01((qp - 0.12) / 0.4));
+    rootStyle.setProperty('--q-dot', clamp01((qp - 0.52) / 0.06).toFixed(3));
+    rootStyle.setProperty('--q-text', clamp01((qp - 0.56) / 0.12).toFixed(3));
+    // the chapter at the middle of the screen sets the 3D moment
+    if (inWhy) {
+      const on = chapters.find(c => { const r = c.getBoundingClientRect(); return r.top < vh / 2 && r.bottom > vh / 2; });
+      if (on && on !== activeChapter) { activeChapter = on; playMoment(on.dataset.moment, !reduceMotion); }
+    } else activeChapter = null;
+  }
+  addEventListener('scroll', onScroll, { passive: true }); // scroll events already come at most once a frame
+  // the stage changes size as it moves between full screen and the side panel: keep the minimap fitted
+  new ResizeObserver(() => { if (R) { fitMap(); render(); } }).observe(canvas);
 
   const scrub = $('scrub');
   let SX = null;
@@ -553,7 +592,7 @@
     if (!lastLab) return;
     const tl = lastLab.r.timeline;
     // the map lives on "The day": switch there first so it can measure itself
-    location.hash = 'day';
+    location.hash = 'day'; $('day').scrollIntoView();
     setTimeout(() => window.RUStory.replay({ vehicleRoutes: tl.vehicleRoutes, stops: tl.stops, ev: tl.vehicleEvents, classArrivals5min: tl.classArrivals5min }, lastLab.label, lastLab.cap), 60);
   });
 
@@ -571,13 +610,11 @@
     },
   };
   drawCharts();
-  // the charts sit on the Why late and Fixes tabs: draw them again once their tab is visible and has a width
-  document.addEventListener('viewshown', e => {
-    if (e.detail.view === 'why') { drawWaves(); drawBreaks(); drawMade(); }
-    if (e.detail.view === 'fixes') drawFixes();
-  });
+  // charts need a width: draw them again whenever the story is shown
+  document.addEventListener('viewshown', e => { if (e.detail.view === 'story') { measure(); drawCharts(); onScroll(); } });
   let rz;
-  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { fitMap(); drawScrub(); render(); drawCharts(); }, 120); });
+  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { measure(); fitMap(); drawScrub(); render(); drawCharts(); onScroll(); }, 120); });
+  measure();
   // the 3D view opens at the same time and day; coming back from it (?t=8:40) resumes here
   $('open3d').addEventListener('click', e => {
     const s = Math.round(state.t), day = /exam day/.test(R.label) ? 'finals' : 'class';
@@ -585,6 +622,7 @@
   });
   {
     const cap = SC.diag_unlimited_capacity, b = B.classes;
+    $('whyPct').textContent = Math.round(b.lateShare * 100) + '%';
     $('finding').innerHTML = `<b>${Math.round(b.lateShare * 100)}%</b> of trips to class arrive late, by ${b.meanLatenessMin.toFixed(0)} minutes on average.` +
       (cap && cap.classes.meanLatenessMin < b.meanLatenessMin / 2 ? ' Most of that comes from full buses.' : '');
   }
