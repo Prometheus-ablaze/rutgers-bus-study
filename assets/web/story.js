@@ -484,52 +484,49 @@
   }
 
   function drawFixes() {
+    // one row per change, ranked by students gained: gains run right of today's timetable, losses left;
+    // what each change costs in bus-hours a day sits in its own column at the right
     const keys = ['no_control', 'headway_control', 'headway_control_timepoints', 'all_door_boarding', 'lx_b_more', 'rex_more', 'passing_period_plus10', 'livingston_busch_direct'].filter(k => SC[k]);
     const base = SC.baseline || B;
-    const pts = keys.map(k => ({ k, x: SC[k].service.vehicleHours - base.service.vehicleHours, y: onTime(SC[k]) - onTime(base) }));
-    const { el, W, h } = chartBox('chartFixes', 380);
-    const pad = { l: 64, r: 24, t: 20, b: 44 };
-    const xs = pts.map(p => p.x).concat(0), ys = pts.map(p => p.y).concat(0);
-    const xmin = Math.min(...xs) - 20, xmax = Math.max(...xs) + 20, ymin = Math.min(...ys) - 300, ymax = Math.max(...ys) + 300;
-    const X = v => pad.l + (v - xmin) / (xmax - xmin) * (W - pad.l - pad.r), Y = v => h - pad.b - (v - ymin) / (ymax - ymin) * (h - pad.t - pad.b);
-    const step = v => { const m = Math.pow(10, Math.floor(Math.log10(v))); return [1, 2, 5, 10].map(s => s * m).find(s => v / s <= 6); };
-    const ys0 = step(ymax - ymin), xs0 = step(xmax - xmin);
-    for (let v = Math.ceil(ymin / ys0) * ys0; v <= ymax; v += ys0) {
-      svg('line', { x1: pad.l, x2: W - pad.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? '#7a8699' : '#e3e8ee' }, el);
-      const t = svg('text', { x: pad.l - 8, y: Y(v) + 5, 'text-anchor': 'end' }, el); t.textContent = (v > 0 ? '+' : '') + fmt(Math.abs(v) < 1e-9 ? 0 : v);
-    }
-    for (let v = Math.ceil(xmin / xs0) * xs0; v <= xmax; v += xs0) {
-      svg('line', { x1: X(v), x2: X(v), y1: pad.t, y2: h - pad.b, stroke: v === 0 ? '#7a8699' : '#e3e8ee' }, el);
-      const t = svg('text', { x: X(v), y: h - pad.b + 20, 'text-anchor': 'middle' }, el); t.textContent = (v > 0 ? '+' : '') + fmt(Math.abs(v) < 1e-9 ? 0 : v);
-    }
-    const xl = svg('text', { x: W - pad.r, y: h - 4, 'text-anchor': 'end' }, el); xl.textContent = 'extra bus-hours a day';
-    const yl = svg('text', { x: pad.l, y: pad.t - 6 }, el); yl.textContent = 'more class trips on time';
-    svg('circle', { cx: X(0), cy: Y(0), r: 6, fill: '#172033', stroke: '#fff', 'stroke-width': 2 }, el);
-    const bl = svg('text', { x: X(0) + 10, y: Y(0) - 8 }, el); bl.textContent = "today's timetable";
+    const pts = keys.map(k => ({ k, x: SC[k].service.vehicleHours - base.service.vehicleHours, y: onTime(SC[k]) - onTime(base) }))
+      .sort((a, b) => b.y - a.y);
+    const narrow = ($('chartFixes').clientWidth || 600) < 640;
+    const rowH = narrow ? 62 : 46, top = 36;
+    const { el, W, h } = chartBox('chartFixes', top + pts.length * rowH + 4);
+    const labelW = narrow ? 0 : Math.min(290, W * 0.26), costW = narrow ? 0 : 190, valW = 70;
+    const lo = Math.min(0, ...pts.map(p => p.y)), hi = Math.max(0, ...pts.map(p => p.y));
+    const X = v => labelW + valW + (v - lo) / (hi - lo) * (W - costW - labelW - 2 * valW);
+    const zero = X(0);
+    if (!narrow) svg('line', { x1: zero, x2: zero, y1: top - 8, y2: h, class: 'fx-zero' }, el);   // on phones names sit above the bars: the line is drawn per row
+    const zl = svg('text', { x: narrow ? 0 : zero, y: top - 16, 'text-anchor': narrow ? 'start' : 'middle', class: 'fx-head' }, el); zl.textContent = narrow ? "against today's timetable" : "today's timetable";
+    if (!narrow) { const cl = svg('text', { x: W, y: top - 16, 'text-anchor': 'end', class: 'fx-head' }, el); cl.textContent = 'extra bus-hours a day'; }
     const tip = $('fixTip');
-    pts.forEach(p => {
-      const g = svg('g', { tabindex: 0, role: 'img', 'aria-label': `${NAMES[p.k]}: ${p.y >= 0 ? '+' : ''}${fmt(p.y)} on time, ${p.x >= 0 ? '+' : ''}${fmt(p.x)} bus-hours` }, el);
-      svg('circle', { cx: X(p.x), cy: Y(p.y), r: 14, fill: 'transparent' }, g);
-      svg('circle', { cx: X(p.x), cy: Y(p.y), r: 6, fill: '#257de0', stroke: '#fff', 'stroke-width': 2 }, g);
-      const right = X(p.x) < W - 200;
-      const t = svg('text', { x: X(p.x) + (right ? 10 : -10), y: Y(p.y) + 5, 'text-anchor': right ? 'start' : 'end' }, el); t.textContent = NAMES[p.k];
+    pts.forEach((p, i) => {
+      const y0 = top + i * rowH, cy = y0 + rowH - (narrow ? 20 : rowH / 2), bh = 18, gain = p.y >= 0;
+      const free = Math.abs(p.x) < 5;
+      const cost = free ? 'no extra buses' : `${p.x > 0 ? '+' : '−'}${fmt(Math.abs(p.x))}${narrow ? ' bus-hours' : ''}`;
+      const g = svg('g', { tabindex: 0, role: 'img', class: 'fx-row', 'aria-label': `${NAMES[p.k]}: ${gain ? '+' : '−'}${fmt(Math.abs(p.y))} class trips on time, ${free ? 'no extra buses' : cost + ' bus-hours a day'}` }, el);
+      svg('rect', { x: 0, y: y0, width: W, height: rowH, class: 'fx-hit' }, g);
+      if (i) svg('line', { x1: 0, x2: W, y1: y0, y2: y0, class: 'fx-rule' }, g);
+      const lab = svg('text', { x: 0, y: narrow ? y0 + 20 : cy + 6, class: 'fx-name' }, g); lab.textContent = NAMES[p.k];
+      const x1 = X(p.y), bw = Math.max(3, Math.abs(x1 - zero));
+      if (narrow) svg('line', { x1: zero, x2: zero, y1: cy - bh / 2 - 6, y2: cy + bh / 2 + 6, class: 'fx-zero' }, g);
+      svg('rect', { x: gain ? zero : zero - bw, y: cy - bh / 2, width: bw, height: bh, rx: 4, class: gain ? 'fx-gain' : 'fx-loss' }, g);
+      const v = svg('text', { x: gain ? zero + bw + 8 : zero - bw - 8, y: cy + 6, 'text-anchor': gain ? 'start' : 'end', class: 'fx-val' + (gain ? '' : ' loss') }, g);
+      v.textContent = `${gain ? '+' : '−'}${fmt(Math.abs(p.y))}`;
+      const c = svg('text', { x: W, y: narrow ? y0 + 20 : cy + 6, 'text-anchor': 'end', class: 'fx-cost' + (free ? ' free' : '') }, g); c.textContent = cost;
       const show = () => {
         const s = SC[p.k];
-        tip.innerHTML = `<b>${NAMES[p.k]}</b><br>${p.y >= 0 ? '+' : ''}${fmt(p.y)} class trips on time<br>${p.x >= 0 ? '+' : ''}${fmt(p.x)} bus-hours, ${s.service.peakVehicles} buses at peak<br>average wait ${s.riders.meanWaitMin} min`;
+        tip.innerHTML = `<b>${NAMES[p.k]}</b><br>${s.service.peakVehicles} buses at the peak, average wait ${s.riders.meanWaitMin} min`;
         tip.hidden = false;
-        tip.style.left = Math.min(X(p.x) + 12, W - tip.offsetWidth) + 'px'; tip.style.top = (Y(p.y) - tip.offsetHeight - 12) + 'px';
+        tip.style.left = Math.max(0, Math.min(zero - tip.offsetWidth / 2, W - tip.offsetWidth)) + 'px'; tip.style.top = (y0 - tip.offsetHeight + 4) + 'px';
       };
       g.addEventListener('pointerenter', show); g.addEventListener('focus', show);
       g.addEventListener('pointerleave', () => { tip.hidden = true; }); g.addEventListener('blur', () => { tip.hidden = true; });
     });
-    const best = pts.slice().sort((a, b) => b.y - a.y)[0];
-    const cheap = pts.filter(p => p !== best && p.x < 20 && p.y > 100).sort((a, b) => b.y - a.y)[0];
-    const costly = pts.filter(p => p.x >= 50).sort((a, b) => b.y - a.y)[0];
-    $('fixesText').innerHTML = `Each change below was run through the same simulated day. ${NAMES[best.k]} gets the most extra students to class on time, ${fmt(best.y)} more trips, ` +
-      (best.x > 10 ? `but adds ${fmt(best.x)} bus-hours every weekday. ` : 'without adding any buses. ') +
-      (cheap ? `${NAMES[cheap.k]} adds ${fmt(cheap.y)} on-time trips, also at almost no cost. ` : '') +
-      (costly ? `Adding service costs far more: ${NAMES[costly.k]} needs ${fmt(costly.x)} more bus-hours a day for ${costly.y > 0 ? fmt(costly.y) + ' more on-time trips' : 'no gain'}. ` : '') +
-      (() => { const nc = pts.find(p => p.k === 'no_control'), hc = pts.find(p => p.k === 'headway_control'); return (nc && hc) ? `Rules for when drivers wait don't rescue the day: dropping the timetable waits costs ${fmt(-nc.y)} on-time trips, and holding buses to even spacing gains ${hc.y > 0 ? 'only ' + fmt(hc.y) : 'nothing'}. The trouble is room on the bus, not spacing.` : ''; })();
+    const best = pts[0], nc = pts.find(p => p.k === 'no_control'), hc = pts.find(p => p.k === 'headway_control');
+    $('fixesText').textContent = `${NAMES[best.k]} helps most: ${fmt(best.y)} more students on time, ${Math.abs(best.x) < 5 ? 'with no extra buses' : `for ${fmt(best.x)} more bus-hours a day`}.` +
+      (nc && hc && nc.y < 0 && hc.y < 100 ? ' Spacing the buses out does not help: they are too full, not too bunched.' : '');
   }
 
   /* ================================================================ lab */

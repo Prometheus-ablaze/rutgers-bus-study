@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="story.css?v=20261216a">
+<link rel="stylesheet" href="story.css?v=20261217d">
 </head>
 <body>
 
@@ -150,7 +150,7 @@
           <h2>What would get more students on time?</h2>
           <p id="fixesText"></p>
         </div>
-        <figure class="wide"><svg id="chartFixes" class="chart"></svg><div class="tip" id="fixTip" hidden></div><figcaption>Each dot is one change to the network or its rules. Further right costs more bus-hours a day; higher gets more students to class on time.</figcaption></figure>
+        <figure class="wide"><svg id="chartFixes" class="chart"></svg><div class="tip" id="fixTip" hidden></div><figcaption>Extra class trips on time against today's timetable, each change run through the same simulated day.</figcaption></figure>
       </div>
 
       <section class="lab" id="lab">
@@ -245,9 +245,58 @@
   <div class="page">
     <header class="page-head slim"><h1>More detail</h1></header>
     <div class="cards">
-      <a class="card" href="#schedule"><b>The timetable</b><span>Ten routes, four campuses, and the classes the simulation starts from</span></a>
-      <a class="card" href="#finals"><b>An exam day</b><span>The same buses on a finals day, checked against the real buses</span></a>
-      <a class="card" href="#model"><b>How it works</b><span>How the simulation decides who is late, step by step</span></a>
+      <a class="card" href="#schedule">
+        <svg class="card-art" viewBox="0 0 240 140" aria-hidden="true">
+          <!-- a departures board -->
+          <rect x="38" y="16" width="164" height="108" rx="10" fill="#172033"/>
+          <g font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="17">
+            <rect x="52" y="30" width="34" height="22" rx="5" fill="#257de0"/><text x="69" y="47" text-anchor="middle" fill="#fff">LX</text>
+            <text x="186" y="47" text-anchor="end" fill="#fff">10:05</text>
+            <rect x="52" y="59" width="34" height="22" rx="5" fill="#e8590c"/><text x="69" y="76" text-anchor="middle" fill="#fff">A</text>
+            <text x="186" y="76" text-anchor="end" fill="#fff">10:12</text>
+            <rect x="52" y="88" width="34" height="22" rx="5" fill="#2f9e6b"/><text x="69" y="105" text-anchor="middle" fill="#fff">EE</text>
+            <text x="186" y="105" text-anchor="end" fill="#fff">10:20</text>
+          </g>
+          <g stroke="#3a4a66" stroke-width="2" stroke-dasharray="3 4"><path d="M94 41H140M94 70H140M94 99H140"/></g>
+        </svg>
+        <b>The timetable</b><span class="card-sub">Every route, stop and departure</span>
+      </a>
+      <a class="card" href="#finals">
+        <svg class="card-art" viewBox="0 0 240 140" aria-hidden="true">
+          <!-- a calendar page on exam day, and a pencil -->
+          <rect x="62" y="22" width="104" height="104" rx="10" fill="#fff" stroke="#172033" stroke-width="3"/>
+          <path d="M62 32a10 10 0 0 1 10-10h84a10 10 0 0 1 10 10v16H62z" fill="#e8590c" stroke="#172033" stroke-width="3"/>
+          <path d="M88 14v16M140 14v16" stroke="#172033" stroke-width="4" stroke-linecap="round"/>
+          <g font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" fill="#172033" text-anchor="middle">
+            <text x="114" y="96" font-size="44">16</text><text x="114" y="116" font-size="16">Dec</text>
+          </g>
+          <g transform="translate(176 40) rotate(35)">
+            <rect x="-7" y="0" width="14" height="62" fill="#f2c94c" stroke="#172033" stroke-width="3"/>
+            <rect x="-7" y="-10" width="14" height="10" rx="2" fill="#e8590c" stroke="#172033" stroke-width="3"/>
+            <path d="M-7 62L0 80L7 62z" fill="#f5e6c8" stroke="#172033" stroke-width="3" stroke-linejoin="round"/>
+          </g>
+        </svg>
+        <b>An exam day</b><span class="card-sub">The buses on a finals day</span>
+      </a>
+      <a class="card" href="#model">
+        <svg class="card-art" viewBox="0 0 240 140" aria-hidden="true">
+          <!-- a student walks to a stop, rides the bus, reaches class -->
+          <path d="M44 96H200" stroke="#7a8699" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+          <g fill="#172033"><circle cx="30" cy="62" r="8"/><path d="M20 102V82a10 10 0 0 1 20 0v20z"/></g>
+          <path d="M70 104V52" stroke="#172033" stroke-width="4" stroke-linecap="round"/><circle cx="70" cy="48" r="10" fill="#257de0" stroke="#172033" stroke-width="3"/>
+          <g transform="translate(92 66)">
+            <rect x="0" y="0" width="64" height="32" rx="6" fill="#257de0" stroke="#172033" stroke-width="3"/>
+            <path d="M8 7h12v10H8zM26 7h12v10H26zM44 7h12v10H44z" fill="#e9f2fd"/>
+            <circle cx="14" cy="34" r="6" fill="#172033"/><circle cx="50" cy="34" r="6" fill="#172033"/>
+          </g>
+          <g transform="translate(172 44)" stroke="#172033" stroke-width="3" stroke-linejoin="round">
+            <path d="M0 18L26 4L52 18z" fill="#fff"/><rect x="2" y="18" width="48" height="40" fill="#fff"/>
+            <path d="M14 26v26M26 26v26M38 26v26"/>
+          </g>
+          <g transform="translate(206 32)"><circle r="13" fill="#fff" stroke="#e8590c" stroke-width="3"/><path d="M0 -7V0L5 4" stroke="#e8590c" stroke-width="3" stroke-linecap="round" fill="none"/></g>
+        </svg>
+        <b>How it works</b><span class="card-sub">How a student ends up late, step by step</span>
+      </a>
     </div>
   </div>
 </div>
@@ -441,7 +490,7 @@
 <script src="data/schedule_data.js?v=20261216a"></script>
 <script src="data/finals_data.js?v=20261216a"></script>
 <script src="data/compare_data.js?v=20261216a"></script>
-<script src="story.js?v=20261217a"></script>
+<script src="story.js?v=20261217b"></script>
 <script src="analysis.js?v=20261216a"></script>
 <script src="tabs.js?v=20261216a"></script>
 <script src="schedule.js?v=20261205j"></script>
