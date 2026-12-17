@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;600&display=swap">
-<link rel="stylesheet" href="ops.css?v=20261217b">
+<link rel="stylesheet" href="ops.css?v=20261217f">
 <script type="importmap">
 { "imports": {
   "three": "../vendor/three/build/three.module.js",
@@ -61,8 +61,8 @@
   <dl class="facts" id="facts"></dl>
   <div class="spark"><canvas id="spark" height="44"></canvas><span class="muted">Riders on board through the day so far</span></div>
   <div class="track-nav">
-    <button class="btn ghost small" id="prevBus" title="Previous bus on this route ([)">Previous on route</button>
-    <button class="btn ghost small" id="nextBus" title="Next bus on this route (])">Next on route</button>
+    <button class="btn ghost" id="prevBus" title="Previous bus on this route ([)"><span aria-hidden="true">‹</span>Previous bus</button>
+    <button class="btn ghost" id="nextBus" title="Next bus on this route (])">Next bus<span aria-hidden="true">›</span></button>
   </div>
 </aside>
 
@@ -76,6 +76,7 @@
 </footer>
 
 <div class="help frame" id="help" hidden>
+  <button class="btn ghost help-close" id="helpClose">Close</button>
   <h2>Settings</h2>
   <p><label class="scheme">Colours <select id="scheme"></select></label></p>
   <h2>Keys</h2>
@@ -85,7 +86,7 @@
     <dt>[ and ]</dt><dd>Previous or next bus on the same route</dd>
     <dt>, and .</dt><dd>Step 10 seconds back or forward when paused (with Shift, 1 minute)</dd>
     <dt>/</dt><dd>Find a bus</dd>
-    <dt>Esc</dt><dd>Stop following</dd>
+    <dt>Esc</dt><dd>Close this panel, or stop following</dd>
   </dl>
   <p class="muted">Click a bus to follow it. Drag to turn the view, scroll to zoom.</p>
   <h2>About this view</h2>
@@ -103,6 +104,6 @@
 <script src="palette.js?v=20261205p"></script>
 <script src="../data/story_data.js?v=20261205p"></script>
 <script src="../data/geo_data.js?v=20261205p"></script>
-<script type="module" src="ops.js?v=20261217a"></script>
+<script type="module" src="ops.js?v=20261217b"></script>
 </body>
 </html>

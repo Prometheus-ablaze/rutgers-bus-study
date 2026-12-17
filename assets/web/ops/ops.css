@@ -80,7 +80,13 @@ html.show-fleet .fleet { display: flex; }
 .facts .warn { color: var(--signal-text); }
 .spark { display: flex; flex-direction: column; gap: 2px; }
 .spark canvas { width: 100%; height: 44px; }
-.track-nav { display: flex; gap: 6px; }
+.track-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* the two route buttons: full half-width, larger type and a visible edge in both themes */
+.track-nav .btn.ghost { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px;
+  padding: 8px 12px; font-size: 16px; font-weight: 600; white-space: nowrap; border: 1px solid var(--signal); }
+.track-nav .btn.ghost span { font-size: 22px; line-height: 1; margin-top: -3px; }
+html.light .track-nav .btn.ghost { background: #fff; border-color: color-mix(in srgb, var(--rust) 55%, var(--ember)); }
+html.light .track-nav .btn.ghost:hover { background: color-mix(in srgb, var(--rust) 12%, #fff); }
 
 /* bottom: event log and timeline */
 .bottom { left: 10px; right: 10px; bottom: 10px; height: 130px; padding: 8px 12px; display: grid;
@@ -168,3 +174,10 @@ html.embed .stats { bottom: 10px; }
 }
 html.embed .facts { grid-template-columns: auto auto; }
 html.embed .facts dd { overflow-wrap: anywhere; }
+
+/* the way back to the story stands out: bold, in the badge's colour (red in light, signal green in dark) */
+#exit { font-weight: 700; color: var(--signal-text); }
+html.light #exit { color: var(--hot); }
+
+/* Settings opens on arrival, so it carries its own way out */
+.help-close { position: absolute; top: 12px; right: 14px; font-weight: 600; }

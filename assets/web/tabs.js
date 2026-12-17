@@ -1,16 +1,16 @@
-/* Views, one per tab: The day (#day), Why are trips late (#why, with sub-tabs #why/rush, #why/headway, ...),
-   How I built it (#built) and More detail (#more), which opens the timetable, the exam day and how it works
-   (#schedule, #finals, #model). Old links (#fixes, #lab, any id inside a view) still land in the right place.
+/* Views, one per tab: The day (#day), Try It Yourself (#model), Why are trips late (#why, with sub-tabs
+   #why/rush, #why/headway, ...) and More detail (#more), which opens the timetable, the exam day and how I built it
+   (#schedule, #finals, #built). Old links (#fixes, #lab, any id inside a view) still land in the right place.
    Each view draws itself when shown (charts need a width): listen for the 'viewshown' event, or RUTabs.onShow.
    A sub-tab change inside a view fires 'viewshown' too, with detail.sub. Leaving The day pauses the replay. */
 (function () {
   'use strict';
-  const VIEWS = ['story', 'why', 'built', 'more', 'schedule', 'finals', 'model'];
+  const VIEWS = ['story', 'model', 'why', 'more', 'schedule', 'finals', 'built'];
   const HASH = { story: 'day' };
-  const NAV = { story: 'day', why: 'why', built: 'built', more: 'more', schedule: 'more', finals: 'more', model: 'more' };
+  const NAV = { story: 'day', model: 'model', why: 'why', more: 'more', schedule: 'more', finals: 'more', built: 'more' };
   const TITLES = {
     story: 'Racing the clock to class · RU buses', why: 'Why are trips late · RU buses', built: 'How I built it · RU buses',
-    more: 'More detail · RU buses', schedule: 'The schedule · RU buses', finals: 'Finals week · RU buses', model: 'How it works · RU buses',
+    more: 'More detail · RU buses', schedule: 'The schedule · RU buses', finals: 'Finals week · RU buses', model: 'Try It Yourself · RU buses',
   };
   const ALIAS = { fixes: 'why/fixes', lab: 'why/fixes' };
   const shown = {};

@@ -862,7 +862,11 @@ $('prevBus').onclick = e => stepRoute(-1, e.detail === 0);
 $('nextBus').onclick = e => stepRoute(1, e.detail === 0);
 $('logMine').onchange = () => updateLog(true);
 $('fleetBtn').onclick = () => { const on = document.documentElement.classList.toggle('show-fleet'); $('fleetBtn').setAttribute('aria-expanded', on); };
-$('helpBtn').onclick = () => { const h = $('help'); h.hidden = !h.hidden; $('helpBtn').setAttribute('aria-expanded', !h.hidden); };
+const showHelp = open => { $('help').hidden = !open; $('helpBtn').setAttribute('aria-expanded', open); };
+$('helpBtn').onclick = () => showHelp($('help').hidden);
+$('helpClose').onclick = () => { showHelp(false); $('helpBtn').focus(); };
+// the full page opens with Settings showing; the copy embedded in the story never shows it
+if (!EMBED) showHelp(true);
 $('day').onchange = async e => { if (e.target.value === 'finals') await ensureFinals(); loadDay(e.target.value); syncUrl(true); };
 $('search').addEventListener('keydown', e => {
   if (e.key === 'Enter') { const b = fleet.find(x => !x.li.hidden && RP.busAt(x.v, state.t)) || fleet.find(x => !x.li.hidden); if (b) track(b, true); }
@@ -879,7 +883,7 @@ addEventListener('keydown', e => {
   else if (k === ',' || k === '<') { if (!state.playing) seek(state.t - (e.shiftKey ? 60 : 10)); }
   else if (k === '.' || k === '>') { if (!state.playing) seek(state.t + (e.shiftKey ? 60 : 10)); }
   else if (k === '/') { e.preventDefault(); document.documentElement.classList.add('show-fleet'); $('fleetBtn').setAttribute('aria-expanded', true); $('search').focus(); }
-  else if (k === 'Escape') { if (!$('help').hidden) $('help').hidden = true; else release(true); }
+  else if (k === 'Escape') { if (!$('help').hidden) showHelp(false); else release(true); }
 });
 $('exit').addEventListener('click', () => { $('exit').href = `../index.html?t=${RP.hhmm(state.t)}#day`; });
 document.addEventListener('visibilitychange', () => { lastFrame = performance.now(); });

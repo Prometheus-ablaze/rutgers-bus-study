@@ -1,4 +1,4 @@
-/* "How it works" tab: small working versions of each part of the simulation. Numbers match engine.js DEFAULTS. */
+/* "Try It Yourself" tab: small working versions of each part of the simulation. Numbers match engine.js DEFAULTS. */
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);

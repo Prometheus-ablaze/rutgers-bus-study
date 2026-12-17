@@ -286,7 +286,7 @@
     if (first) {
       kpis(); picker(); drawTable();
       $('srcList').innerHTML = (S.meta.sources || []).map(s => `<li>${String(s).replace(/</g, '&lt;')}</li>`).join('') +
-        '<li>Simulated columns: this project\'s simulation of the same day (see "How it works").</li>';
+        '<li>Simulated columns: this project\'s simulation of the same day (see "Try It Yourself").</li>';
     }
     drawAll();
   });
