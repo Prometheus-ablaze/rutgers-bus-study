@@ -15,6 +15,7 @@
   "three/addons/": "../vendor/three/examples/jsm/"
 } }
 </script>
+<script id="embed-early">/* set before first paint so the embedded view never flashes its full HUD */ if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('embed');</script>
 </head>
 <body>
 <div id="stage" aria-hidden="true"></div>

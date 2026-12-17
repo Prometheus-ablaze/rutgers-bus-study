@@ -7,7 +7,7 @@
   const C = { ink: '#172033', ink2: '#4a5568', ink3: '#7a8699', rule: '#d5dbe3', road: '#b9c3cf', blue: '#257de0', deep: '#0e3d7e', light: '#b6d5f8', late: '#e8590c', lateText: '#b43f00', paper: '#f3f5f7' };
   const FONT = "'Barlow Condensed', 'Arial Narrow', sans-serif";
   // engine.js DEFAULTS
-  const E = { doorSec: 4, boardSec: 2.5, alightSec: 1.5, capacity: 70, abandonMin: 25, bufferMin: 5, segmentCV: 0.10, headwayRatio: 0.85, maxHoldSec: 240 };
+  const E = { doorSec: 4, boardSec: 2.5, alightSec: 1.5, capacity: 70, abandonMin: 25, bufferMin: 5, segmentCV: 0.24, headwayRatio: 0.85, maxHoldSec: 240 };
 
   function svg(tag, attrs, parent) {
     const el = document.createElementNS(NS, tag);

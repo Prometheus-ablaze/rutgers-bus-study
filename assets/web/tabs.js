@@ -1,67 +1,70 @@
-/* Views: the story (#day, #why, #fixes, #more and every anchor inside them) is one scrolling page; the timetable,
-   the exam day and how it works (#schedule, #finals, #model) are pages of their own, opened from "More detail".
-   Each view draws itself the first time it is shown (charts need a width) and redraws on resize.
-   Leaving the story pauses the replay. The nav marks the story section on screen, or "More detail" on a page. */
+/* Views, one per tab: The day (#day), Why are trips late (#why, with sub-tabs #why/rush, #why/headway, ...),
+   How I built it (#built) and More detail (#more), which opens the timetable, the exam day and how it works
+   (#schedule, #finals, #model). Old links (#fixes, #lab, any id inside a view) still land in the right place.
+   Each view draws itself when shown (charts need a width): listen for the 'viewshown' event, or RUTabs.onShow.
+   A sub-tab change inside a view fires 'viewshown' too, with detail.sub. Leaving The day pauses the replay. */
 (function () {
   'use strict';
-  const VIEWS = ['story', 'schedule', 'finals', 'model'];
-  const TITLES = { story: 'One Wednesday on the New Brunswick buses', schedule: 'The schedule · RU buses', finals: 'Finals week · RU buses', model: 'How it works · RU buses' };
-  const SECTIONS = ['day', 'why', 'fixes', 'more'];
+  const VIEWS = ['story', 'why', 'built', 'more', 'schedule', 'finals', 'model'];
+  const HASH = { story: 'day' };
+  const NAV = { story: 'day', why: 'why', built: 'built', more: 'more', schedule: 'more', finals: 'more', model: 'more' };
+  const TITLES = {
+    story: 'One Wednesday on the New Brunswick buses', why: 'Why are trips late · RU buses', built: 'How I built it · RU buses',
+    more: 'More detail · RU buses', schedule: 'The schedule · RU buses', finals: 'Finals week · RU buses', model: 'How it works · RU buses',
+  };
+  const ALIAS = { fixes: 'why/fixes', lab: 'why/fixes' };
   const shown = {};
-  let current = null;
+  let current = null, currentSub = null;
 
-  function viewFromHash() {
-    const h = (location.hash || '').slice(1);
-    if (VIEWS.includes(h)) return h;
-    const el = h && document.getElementById(h);
-    const v = el && el.closest('.view');
-    return v ? v.id.replace('view-', '') : 'story';
+  function parse() {
+    let h = decodeURIComponent((location.hash || '').slice(1));
+    h = ALIAS[h] || h;
+    if (!h || h === 'day') return { view: 'story' };
+    const [a, sub] = h.split('/');
+    if (VIEWS.includes(a)) return { view: a, sub: sub || null };
+    const el = document.getElementById(h), v = el && el.closest('.view');
+    if (!v) return { view: 'story' };
+    const panel = el.closest('[role="tabpanel"]');
+    return { view: v.id.replace('view-', ''), sub: panel ? panel.dataset.sub || panel.id.replace(/^an-/, '') : null, target: el };
   }
 
-  function mark(section) {
-    for (const s of SECTIONS) {
-      const a = document.getElementById('nav-' + s);
-      if (s === section) a.setAttribute('aria-current', current === 'story' ? 'location' : 'page');
-      else a.removeAttribute('aria-current');
+  function mark(view) {
+    for (const a of document.querySelectorAll('.tablist a')) {
+      if (a.id === 'nav-' + NAV[view]) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
   }
-  // which story section holds the middle of the screen; the question mark counts as "Why late"
-  function spy() {
-    if (current !== 'story') return;
-    const mid = innerHeight / 2;
-    let on = 'day';
-    for (const s of SECTIONS) { const el = document.getElementById(s); if (el && el.getBoundingClientRect().top <= mid) on = s; }
-    mark(on);
-  }
-  addEventListener('scroll', spy, { passive: true });
 
-  function show(name, fromHash) {
-    const h = (location.hash || '').slice(1);
-    const target = h && !VIEWS.includes(h) && document.getElementById(h);
-    if (name === current) { if (fromHash && target) target.scrollIntoView(); return; }
-    if (name !== 'story') {
-      const play = document.getElementById('play');
-      if (play && play.getAttribute('aria-label') === 'Pause') play.click();
+  function show({ view, sub, target }) {
+    if (view === current && sub === currentSub) { if (target) target.scrollIntoView(); return; }
+    const sameView = view === current;
+    if (!sameView) {
+      if (current === 'story') {
+        const play = document.getElementById('play');
+        if (play && play.getAttribute('aria-label') === 'Pause') play.click();
+      }
+      for (const v of VIEWS) document.getElementById('view-' + v).hidden = v !== view;
+      document.title = TITLES[view];
+      mark(view);
     }
-    for (const v of VIEWS) document.getElementById('view-' + v).hidden = v !== name;
-    const prev = current;
-    current = name;
-    document.title = TITLES[name];
-    // let the views measure themselves now that they are visible
-    if (name === 'story' && prev) dispatchEvent(new Event('resize'));
-    document.dispatchEvent(new CustomEvent('viewshown', { detail: { view: name, first: !shown[name] } }));
-    shown[name] = true;
-    if (fromHash && target) target.scrollIntoView();
-    else if (prev) scrollTo(0, 0);
-    if (name === 'story') spy(); else mark('more');
+    current = view; currentSub = sub;
+    document.dispatchEvent(new CustomEvent('viewshown', { detail: { view, sub, first: !shown[view], subOnly: sameView } }));
+    shown[view] = true;
+    if (target) target.scrollIntoView();
+    else if (!sameView) scrollTo(0, 0);
   }
 
-  window.RUTabs = { current: () => current, onShow(view, fn) {
-    document.addEventListener('viewshown', e => { if (e.detail.view === view) fn(e.detail.first); });
-    if (current === view) fn(true);
-  } };
+  window.RUTabs = {
+    current: () => current,
+    sub: () => currentSub,
+    // move to a sub-tab without adding a history entry per click
+    go(view, sub) { const h = '#' + (HASH[view] || view) + (sub ? '/' + sub : ''); if (location.hash !== h) history.replaceState(null, '', h); show({ view, sub }); },
+    onShow(view, fn) {
+      document.addEventListener('viewshown', e => { if (e.detail.view === view && !e.detail.subOnly) fn(e.detail.first); });
+      if (current === view) fn(true);
+    },
+  };
 
-  addEventListener('hashchange', () => show(viewFromHash(), true));
-  // run after the other scripts have registered their onShow handlers
-  setTimeout(() => show(viewFromHash(), true), 0);
+  addEventListener('hashchange', () => show(parse()));
+  // run after the other scripts have registered their handlers
+  setTimeout(() => show(parse()), 0);
 })();

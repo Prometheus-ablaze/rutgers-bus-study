@@ -158,7 +158,7 @@
       `then measures the real buses, the simulated buses and the timetable the same way: how evenly buses are spaced, how long a round trip takes, and how many are on the road. ` +
       `Class weekdays (7–10 Dec) are compared with the class-day simulation; exam days (15–22 Dec) with the exam-day simulation.`;
     const sim = simFor(sel), kind = sel ? sel.kind : null;
-    const kindTxt = { weekday: 'a weekday without exams, compared with the class-day simulation', finals: 'an exam day, compared with the exam-day simulation', weekend: 'a weekend: weekend routes only, so there is nothing to compare yet' };
+    const kindTxt = { weekday: 'a weekday without exams, compared with the class-day simulation', finals: 'an exam day, compared with the exam-day simulation', weekend: 'a weekend: weekend routes only, so there is nothing to compare yet', reading: 'a reading day (no classes, no exams), so there is no simulation to compare it with' };
     $('finStatus').innerHTML = `Logged so far: <b>${K.days.length}</b> day${K.days.length === 1 ? '' : 's'} (${weekdays} class weekday${weekdays === 1 ? '' : 's'}, ${examDays} exam day${examDays === 1 ? '' : 's'}). ` +
       (sel ? `Showing <b>${dayName(sel.date)}</b>: ${kindTxt[kind] || kind}. ${fmt(sel.snapshots)} snapshots, ${sel.vehicles} buses, ${fmt(sel.events)} stop arrivals on the 10 weekday routes.` : '') +
       (!weekdays && !examDays ? ` <span class="pending">Real weekday data starts Monday 7 December; exam days start Tuesday 15 December.</span>` : '');

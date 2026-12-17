@@ -44,8 +44,9 @@ Paths are from the repo root. `<R>` is `data/systems/rutgers-nb`.
 | `engine/core/engine.js` | The simulator (`RUSim.run(data, config)`). Works in both Node and the browser. `DEFAULTS` lists every lever |
 | `engine/core/scenarios.js` | Named scenarios, each a partial config merged over `DEFAULTS` |
 | `engine/analysis/run.js` | Headless runner for Node |
-| `assets/web/index.html`, `story.css`, `story.js` | Story page, tab "The day": replay map, chapter charts, and the "try your own fix" section |
-| `assets/web/tabs.js` | Switches between the three tabs (`#day`, `#schedule`, `#model`); each tab draws itself when first shown |
+| `assets/web/index.html`, `story.css`, `story.js` | "The day" (one screen: 3D replay, clickable 2D minimap, clock, player) and the charts and "try your own fix" lab of "Why are trips late" |
+| `assets/web/analysis.js` | "Why are trips late" sub-tabs (`#why/rush`, `full`, `made`, `headway`, `tsd`, `fixes`); draws headway variation and the time–distance diagram from `analysis_data.js`, loaded on first use |
+| `assets/web/tabs.js` | Switches views: `#day`, `#why[/sub]`, `#built` (placeholder), `#more`, and the pages it opens (`#schedule`, `#finals`, `#model`); old links like `#fixes` still work. Each view draws itself when shown |
 | `assets/web/schedule.js` | Tab "The schedule": route map and stop strips, trips per hour, class start times against buses on the road, route table |
 | `assets/web/model.js` | Tab "How it works": mini simulations of the travel rule, one trip, a full stop, boarding time and bunching. Their numbers match `engine.js` DEFAULTS, but they are teaching models, not the full simulation |
 | `engine/core/worker.js` | Runs the engine in the background for the story page |
@@ -53,6 +54,9 @@ Paths are from the repo root. `<R>` is `data/systems/rutgers-nb`.
 | `assets/web/finals.js` | Tab "Finals week" (draft): the simulated exam day against the class day, and real buses against the simulation and the timetable |
 | `engine/build/make_finals.js` | Runs the engine on `<R>/bundles/rutgers_data_finals.js` and the class day; writes `<R>/bundles/finals_data.js` and `<R>/runs/sim_stop_events_*.csv` |
 | `engine/analysis/compare_rt.py` | Turns logged TripShot positions into stop arrivals and measures real, simulated and timetabled buses the same way; writes `<R>/bundles/compare_data.js` |
+| `engine/analysis/sim_seeds.js` | Runs the class day over many seeds (default 20); writes `<R>/runs/seeds/regular_s<k>.csv.gz` (git-ignored) |
+| `engine/analysis/validate_sim.py` | Missed trips, real bus assignments vs inferred blocks, each real class day against the simulation's 5–95% range across seeds, and a time-space diagram (default route LX). Writes `<R>/runs/validation.json`, `validation.html`, and the site bundle `<R>/bundles/analysis_data.js` (headway spread and time–distance lines for every route) |
+| `engine/analysis/rt_segments.py` | Matches logged positions to each trip's route shape and measures real stop-to-stop running times and time at stops, per route, segment, hour and day kind; fits `runTime.tripCV` and `segmentCV`. Writes `<R>/observed/rt_segments.json`, `segment_times.csv.gz` and `rt_segments_check.html` (trips to check by eye) |
 | `engine/build/make_schedule.js` | Builds `<R>/bundles/schedule_data.js` (timetable and class-time summary for "The schedule"). Rerun after `build_data.py` |
 | `assets/web/runner.html` | Plain runner with every scenario and table |
 | `<R>/runs/scenarios/*.json` | Latest output per scenario (seed 1) |
@@ -128,7 +132,7 @@ Every number below is an assumption, not data. Each one can be changed in config
 | Cook vs Douglass stop split, HELIX = off-campus | `data/systems/<system>/system.yaml` | build | The OSM polygon covers both campuses together |
 | `vehicle.capacity` | 70 | engine | 40-ft bus with standees |
 | `dwell` | door 4 s, board 2.5 s/pax, alight 1.5 s/pax | engine | TCQSM ranges |
-| `runTime.tripCV / segmentCV` | 0.06 / 0.10 | engine | Placeholder until real-time vehicle logs (T6) can calibrate it |
+| `runTime.tripCV / segmentCV` | 0.09 / 0.24 | engine | Measured by `rt_segments.py` from TripShot logs of the class weekdays 7–10 Dec 2026 (centred per segment, since the engine has no time-of-day speeds; with them, roadmap 1.3, the fit is 0.06 / 0.22). Before 16 Dec: assumed 0.06 / 0.10 |
 | `demand.residents` | 16,000 (undergrads only) | engine | Residence Life total |
 | `demand.offCampusMix` | housing 70% / Busch lot 15% / Livingston lot 15% | engine | No public commuter split |
 | `demand.attendance` | 0.80 | engine | Share of class meetings attended. `attendance_100` tests 1.0 |
@@ -165,31 +169,31 @@ A scenario is a partial config. For example:
 
 ## Results (seed 1)
 
-These use real majors, the WebReg travel rule, 80% attendance and 10% other riders (5 Dec 2026). Results from the earlier random-section version are in the "Before and after" table below.
+These use real majors, the WebReg travel rule, 80% attendance, 10% other riders, and run-time variation measured from TripShot logs (tripCV 0.09, segmentCV 0.24; rerun 16 Dec 2026). One seed each, so differences of about a point between scenarios can be noise. Results from the earlier random-section version are in the "Before and after" table below.
 
 | scenario | boardings | mean wait | pass-ups | gave up, walked | class trips late | mean min late | peak veh | veh-h | OTP |
 |---|---|---|---|---|---|---|---|---|---|
-| baseline | 51,553 | 11.0 | 55,645 | 6,386 | 28.2% | 20.5 | 53 | 697 | 0.55 |
-| no_control | 50,335 | 11.9 | 58,361 | 7,437 | 32.3% | 20.7 | 52 | 684 | 0.34 |
-| headway_control | 51,362 | 10.8 | 54,578 | 6,583 | 29.1% | 21.8 | 55 | 711 | 0.37 |
-| headway_control_timepoints | 51,103 | 10.8 | 53,967 | 6,821 | 28.8% | 22.2 | 55 | 708 | 0.39 |
-| all_door_boarding | 52,059 | 10.5 | 56,226 | 5,956 | 25.7% | 21.1 | 53 | 695 | 0.66 |
-| lx_b_more | 52,050 | 10.0 | 51,116 | 6,152 | 27.3% | 20.8 | 60 | 784 | 0.71 |
-| rex_more | 54,056 | 9.3 | 51,657 | 4,285 | 26.5% | 14.2 | 66 | 864 | 0.65 |
-| passing_period_plus10 | 52,132 | 10.3 | 41,549 | 5,655 | 28.2% | 18.4 | 53 | 697 | 0.54 |
-| livingston_busch_direct | 51,870 | 10.5 | 51,521 | 6,247 | 26.9% | 20.9 | 57 | 737 | 0.60 |
-| attendance_100 | 58,320 | 12.2 | 84,293 | 10,603 | 30.7% | 23.6 | 53 | 697 | 0.57 |
-| no_other_riders | 46,661 | 11.1 | 51,530 | 5,975 | 27.9% | 20.1 | 53 | 697 | 0.57 |
-| housing_ignores_classes | 53,397 | 11.5 | 65,994 | 7,985 | 31.6% | 22.8 | 54 | 697 | 0.54 |
-| demand_plus20 | 58,826 | 12.1 | 82,888 | 10,105 | 32.1% | 22.6 | 54 | 697 | 0.54 |
-| diag_unlimited_capacity | 57,193 | 6.8 | 0 | 1,259 | 25.5% | 8.9 | 54 | 702 | 0.56 |
+| baseline | 51,187 | 11.1 | 54,535 | 6,721 | 29.1% | 21.6 | 54 | 701 | 0.50 |
+| no_control | 50,418 | 11.5 | 54,209 | 7,404 | 31.7% | 21.4 | 53 | 682 | 0.28 |
+| headway_control | 51,177 | 10.8 | 50,934 | 6,686 | 29.8% | 20.5 | 57 | 714 | 0.33 |
+| headway_control_timepoints | 51,023 | 11.1 | 52,125 | 6,903 | 29.7% | 22.0 | 56 | 711 | 0.30 |
+| all_door_boarding | 51,457 | 10.7 | 53,372 | 6,447 | 26.7% | 21.9 | 53 | 700 | 0.54 |
+| lx_b_more | 51,676 | 10.2 | 49,888 | 6,564 | 29.1% | 21.5 | 60 | 787 | 0.60 |
+| rex_more | 53,973 | 9.5 | 51,319 | 4,328 | 27.8% | 14.3 | 66 | 868 | 0.57 |
+| passing_period_plus10 | 51,978 | 10.3 | 39,805 | 5,772 | 27.5% | 19.2 | 54 | 701 | 0.49 |
+| livingston_busch_direct | 51,661 | 10.6 | 50,351 | 6,436 | 27.9% | 21.5 | 58 | 741 | 0.52 |
+| attendance_100 | 58,080 | 12.1 | 81,167 | 10,886 | 30.5% | 24.5 | 54 | 701 | 0.49 |
+| no_other_riders | 46,314 | 11.3 | 51,117 | 6,281 | 28.8% | 21.1 | 54 | 701 | 0.51 |
+| housing_ignores_classes | 52,948 | 11.5 | 63,629 | 8,391 | 32.3% | 23.4 | 54 | 701 | 0.50 |
+| demand_plus20 | 58,129 | 12.2 | 80,181 | 10,801 | 32.4% | 23.7 | 54 | 701 | 0.49 |
+| diag_unlimited_capacity | 57,286 | 6.9 | 0 | 1,270 | 26.8% | 9.3 | 55 | 704 | 0.48 |
 | diag_perfect_service | 58,193 | 2.9 | 0 | 329 | 0.8% | 4.0 | 51 | 686 | 1.00 |
 
 Pass-ups count each time a rider is left at the stop, so one rider can be counted several times.
 
 **Before and after the realism update (baseline)**
 
-| | Random sections (before) | Real majors + WebReg rule + attendance + other riders (now) |
+| | Random sections (before) | Real majors + WebReg rule + attendance + other riders (5 Dec, before measured run times) |
 |---|---|---|
 | Undergraduate share | 75% (assumed) | 78% (Institutional Profile) |
 | Back-to-back class pairs on different campuses | 63% | 52% |
@@ -199,25 +203,26 @@ Pass-ups count each time a rider is left at the stop, so one rider can be counte
 | Mean wait | 12.4 min | 11.0 min |
 
 **How to read these numbers:**
-- **Almost all lateness now comes from the buses.** Perfect buses would leave only 0.8% of class trips late. Most of the remaining lateness is from students leaving home and being passed up by full buses: 35% of trips from home arrive late.
-- **Capacity matters more than reliability.** Unlimited room cuts mean lateness from 20.5 to 8.9 minutes and mean wait from 11 to 6.8.
+- **Almost all lateness now comes from the buses.** Perfect buses would leave only 0.8% of class trips late. Most of the remaining lateness is from students leaving home and being passed up by full buses: 36% of trips from home arrive late.
+- **Capacity matters more than reliability.** Unlimited room cuts mean lateness from 21.6 to 9.3 minutes and mean wait from 11.1 to 6.9.
 - **Cheap changes:**
-  - Boarding through both doors gets 2.5 points more trips on time with no extra buses.
+  - Boarding through both doors gets 2.4 points more trips on time with no extra buses.
   - Ten minutes more between classes cuts pass-ups by a quarter.
 - **More service helps but costs:**
-  - REX twice as often cuts mean lateness by 6 minutes for about 167 more bus-hours a day.
-  - LX and B 25% more often does less, for about 87 more bus-hours.
-- **Holding rules don't help.** Headway control and timepoint holding cost holding time without cutting pass-ups much.
-- **Housing near your classes matters.** Housing residents without regard to their classes raises lateness by 3.4 points.
+  - REX twice as often cuts mean lateness by 7 minutes for about 167 more bus-hours a day.
+  - LX and B 25% more often no longer reduces the share of late trips once run times vary as much as real ones (29.1%, the same as the baseline). It cuts pass-ups by 9% and waits by about a minute, for about 86 more bus-hours.
+- **Holding rules don't help much.** Headway control cuts pass-ups by 7% and mean lateness by a minute, but the share of late trips rises slightly and it needs 3 more buses at the peak; timepoint holding does less.
+- **Housing near your classes matters.** Housing residents without regard to their classes raises lateness by 3.2 points.
 
 ## Validation
 
 | Check | Simulated | Reference |
 |---|---|---|
-| Peak vehicles | 53 | 51 implied by GTFS blocks |
+| Peak vehicles | 54 (55 counted from stop events, 54–56 over 20 seeds) | 51 implied by GTFS blocks; 51–52 real (TripShot logs, 7–10 Dec) |
+| Trips run | every timetabled trip | about 93% of timetabled visits to each route's busiest stop (7–10 Dec) |
 | Daily boardings plus riders who walked | ≈ 58k | ≈ 70k daily riders (Wikipedia, approximate) |
 | Hourly ridership peaks | at 11, 13, 15, 17 and 19 h | match the SOC class-end waves (pilot deck: 136 classes end at 11:30, 138 at 17:00) |
-| Bunching on B | headway CV ≈ 0.74 at peak | pilot deck reports six B buses lined up |
+| Bunching on B | midday headway CV 0.83 (0.73–0.97 over 20 seeds) | pilot deck reports six B buses lined up; real 0.63–0.85 on 7–10 Dec (TripShot logs) |
 | Perfect-service diagnostic | 0.8% late, OTP 1.00 | checks the engine's mechanics: what remains is walking geometry |
 
 ## Known limitations
@@ -226,7 +231,8 @@ Pass-ups count each time a rider is left at the stop, so one rider can be counte
 - **Section choice:** among a course's eligible sections, students pick at random. Real students also choose by time of day and by friends.
 - **No learning from earlier days:** students don't leave home earlier after being late before, so lateness from home (35%) is probably overstated.
 - **Check the reports:** `data/systems/rutgers-nb/runs/major_hubs.csv` shows where each major's classes meet; `school_hubs.csv` shows hub campuses by school.
-- Run-time variability is a placeholder. Calibrate `runTime` once TripShot real-time vehicle positions have been logged (T6).
+- Run-time variability is measured from the logs but has no time-of-day pattern yet: each segment varies the same way all day. Time-of-day speeds and traffic signals are roadmap steps 1.2–1.3.
+- On LX, real buses run in platoons of 3–5 that the simulation does not reproduce (see the time-space diagram in `runs/validation.html`).
 - GTFS service after 22 Dec 2026 is a projection by the feed. The simulated date sits inside the reliable window.
 - Only Wednesday is simulated. Monday/Wednesday and Tuesday/Thursday class patterns differ. To run Tuesday, change `analysis_date` and the meeting day filter in `build_data.py`.
 
@@ -242,6 +248,9 @@ their exams instead of their classes.
 node engine/build/make_finals.js                                       # exam day + class day, stop-event CSVs
 .venv/Scripts/python engine/adapters/realtime/fetch_rt_logs.py 2026-12-07 2026-12-22
 .venv/Scripts/python engine/analysis/compare_rt.py                        # real vs simulated vs timetable
+.venv/Scripts/python engine/analysis/rt_segments.py                       # real stop-to-stop running times, tripCV/segmentCV
+node engine/analysis/sim_seeds.js --seeds 20                              # class day over 20 seeds
+.venv/Scripts/python engine/analysis/validate_sim.py                      # real class days vs the seed range; LX time-space diagram
 ```
 
 Exam-day assumptions: the exam is in the building of the section's first meeting; 97% attend; students aim to

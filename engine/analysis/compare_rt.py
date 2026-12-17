@@ -46,6 +46,8 @@ OUT_JS = paths.bundles(None, "compare_data.js")
 NY = ZoneInfo("America/New_York")
 ROUTES = ["A", "B", "BL", "C", "EE", "F", "H", "LX", "REXB", "REXL"]
 MIDDAY = (10 * 3600, 16 * 3600)
+EXAM_DAYS = {f"2026-12-{d}" for d in (15, 16, 17, 18, 21, 22)}   # weekdays with dated finals in SOC Fall 2026
+READING_DAYS = {"2026-12-11", "2026-12-14"}   # no classes, no exams (scheduling.rutgers.edu academic calendar; classes end Thu 10 Dec)
 
 
 # ---------------------------------------------------------------- timetable
@@ -85,7 +87,10 @@ def timetable_events(G, d: dt.date, routes):
     for tid, t in G["trips"].items():
         r = G["routes"].get(t["route_id"])
         if t["service_id"] in act and r in routes:
-            for _, sid, sec, _ in G["st"][tid]:
+            st = G["st"][tid]
+            if len(st) > 1 and st[0][1] == st[-1][1]:
+                st = st[:-1]        # a loop's closing stop is the same visit as the next trip's first stop: count it once
+            for _, sid, sec, _ in st:
                 ev.append((r, "trip:" + tid, G["stops"].get(sid, sid), sec))
     return ev
 
@@ -209,6 +214,8 @@ def day_kind(day: str, exam_days: set[str]):
     d = dt.date.fromisoformat(day)
     if d.weekday() >= 5:
         return "weekend"
+    if day in READING_DAYS:
+        return "reading"
     return "finals" if day in exam_days else "weekday"
 
 
@@ -217,7 +224,7 @@ def main(argv):
     routes = set(ROUTES)
     if "--all-routes" in argv:
         routes = set(G["routes"].values())
-    exam_days = {f"2026-12-{d}" for d in (15, 16, 17, 18, 21, 22)}   # weekdays with dated finals in SOC Fall 2026
+    exam_days = EXAM_DAYS
     sims = {}
     ref_stops = {}
     for kind in ("regular", "finals"):

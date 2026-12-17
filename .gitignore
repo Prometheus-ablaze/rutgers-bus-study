@@ -13,3 +13,5 @@ data/systems/*/raw/**
 !data/systems/*/raw/manifest.json
 !data/systems/*/raw/gtfs/download_log.jsonl
 dist/
+# per-seed stop events: rebuild with node engine/analysis/sim_seeds.js
+data/systems/*/runs/seeds/

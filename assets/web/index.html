@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="story.css?v=20261209d">
+<link rel="stylesheet" href="story.css?v=20261216a">
 </head>
 <body>
 
@@ -15,8 +15,8 @@
   <a class="brand" href="#day">RU buses</a>
   <div class="tablist">
     <a href="#day" id="nav-day">The day</a>
-    <a href="#why" id="nav-why">Why late</a>
-    <a href="#fixes" id="nav-fixes">Fixes</a>
+    <a href="#why" id="nav-why">Why are trips late</a>
+    <a href="#built" id="nav-built">How I built it</a>
     <a href="#more" id="nav-more">More detail</a>
   </div>
 </nav>
@@ -27,154 +27,229 @@
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5.5" width="4" height="13" rx="1" fill="currentColor"/><rect x="13.5" y="5.5" width="4" height="13" rx="1" fill="currentColor"/></symbol>
   <symbol id="i-touch" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 12.5V6a1.5 1.5 0 0 1 3 0v5.5m0-1a1.5 1.5 0 0 1 3 0v1m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.8a5 5 0 0 1-3.9-1.9l-2.6-3.3a1.5 1.5 0 0 1 2.3-1.9l1.9 2.1"/><path d="M7 6.2a4 4 0 0 1 8 0"/></g></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
 </svg>
 
 <div class="view" id="view-story">
-<!-- the 3D view sits in a fixed stage behind the story: full screen under the hero, beside the Why late chapters, hidden elsewhere -->
-<div class="stage" id="stage" data-state="hero">
+<!-- The day: one screen. The 3D replay fills it; the 2D map is the minimap (click it for the full 2D map). -->
+<section class="hero" id="day" aria-label="The simulated day">
   <div class="map-wrap" data-mode="2d">
     <iframe id="map3d" title="3D replay of the buses: click a bus to follow it" hidden></iframe>
-    <canvas id="map" aria-label="Animated map of buses and waiting students"></canvas>
+    <canvas id="map" aria-label="Map of the buses and students waiting at stops"></canvas>
     <div class="tip" id="mapTip" hidden></div>
-    <a class="touchlink" id="open3d" href="ops/index.html" aria-label="Open the 3D view full screen" title="Open the 3D view full screen: every bus, the timeline and camera views"><svg aria-hidden="true"><use href="#i-touch"/></svg></a>
+    <p class="mini-hint" id="miniHint" aria-hidden="true"><svg class="ico"><use href="#i-expand"/></svg>Click the map to go full screen</p>
+    <button class="pill back3d" id="back3d" type="button" hidden><svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg>Back to 3D</button>
+    <a class="pill open3d" id="open3d" href="ops/index.html" title="Every bus, the timeline and camera views"><svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg>Open the 3D view</a>
+  </div>
+
+  <div class="hero-text">
+    <h1>One simulated Wednesday on the Rutgers buses</h1>
+    <p class="finding" id="finding"></p>
+    <div class="clock" aria-live="off"><span id="clock">6:00</span><span id="ampm">am</span></div>
+    <dl class="tally">
+      <div class="ontime"><dt><svg class="ico" aria-hidden="true"><use href="#i-ontime"/></svg>on time</dt><dd id="nOn">0</dd></div>
+      <div class="late"><dt><svg class="ico" aria-hidden="true"><use href="#i-late"/></svg>late</dt><dd id="nLate">0</dd></div>
+    </dl>
+    <p class="tally-note">students reaching class so far</p>
+    <p class="source" id="replaySource" hidden></p>
+    <a class="btn primary cta" href="#why/fixes">What would get more students on time?</a>
+  </div>
+
+  <div class="player">
+    <button id="play" class="btn icon" aria-label="Play"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg></button>
+    <div class="speed" role="group" aria-label="Playback speed">
+      <button class="chip" data-speed="0.0015" aria-pressed="false" aria-label="Real-time speed" title="One simulated second per second">Real-time</button>
+      <button class="chip" data-speed="0.03" aria-pressed="true" aria-label="20 times real time" title="20 simulated seconds per second">2×</button>
+      <button class="chip" data-speed="0.15" aria-pressed="false" aria-label="100 times real time" title="100 simulated seconds per second">Fast</button>
+    </div>
+    <div class="scrub">
+      <svg id="scrub" role="slider" tabindex="0" aria-label="Time of day. Above the line, arrivals on time; below, late, every 5 minutes" aria-valuemin="6" aria-valuemax="24"></svg>
+      <div class="tip" id="scrubTip" hidden></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<div class="view" id="view-why" hidden>
+  <div class="page">
+    <header class="page-head slim">
+      <h1>Why are trips late</h1>
+      <p class="lede" id="whyLede"></p>
+    </header>
+    <div class="subbar"><div class="subtabs" role="tablist" aria-label="Analysis">
+      <button role="tab" id="tab-rush" aria-controls="an-rush" data-sub="rush">The rush</button>
+      <button role="tab" id="tab-full" aria-controls="an-full" data-sub="full">Full buses</button>
+      <button role="tab" id="tab-made" aria-controls="an-made" data-sub="made">Where the minutes go</button>
+      <button role="tab" id="tab-headway" aria-controls="an-headway" data-sub="headway">Headway variation</button>
+      <button role="tab" id="tab-tsd" aria-controls="an-tsd" data-sub="tsd">Time–distance</button>
+      <button role="tab" id="tab-fixes" aria-controls="an-fixes" data-sub="fixes">Fixes</button>
+    </div></div>
+
+    <section class="panel chapter" id="an-rush" role="tabpanel" aria-labelledby="tab-rush" hidden>
+      <div class="prose">
+        <h2>The day comes in waves</h2>
+        <p id="wavesText"></p>
+        <button class="btn watch" type="button" data-moment="rush"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>Watch the rush</button>
+      </div>
+      <figure><svg id="chartWaves" class="chart"></svg><figcaption>Bus boardings each hour, today's timetable</figcaption></figure>
+    </section>
+
+    <section class="panel chapter" id="an-full" role="tabpanel" aria-labelledby="tab-full" hidden>
+      <div class="prose">
+        <h2>Where the line breaks</h2>
+        <p id="breaksText"></p>
+        <button class="btn watch" type="button" data-moment="stop"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>Watch the worst stop</button>
+      </div>
+      <figure><svg id="chartBreaks" class="chart"></svg><figcaption>Times a student was left at the stop by a full bus, worst stop-hours</figcaption></figure>
+    </section>
+
+    <section class="panel chapter" id="an-made" role="tabpanel" aria-labelledby="tab-made" hidden>
+      <div class="prose">
+        <h2>What the lateness is made of</h2>
+        <p id="madeText"></p>
+        <button class="btn watch" type="button" data-moment="fullbus"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>Watch a full bus</button>
+      </div>
+      <figure><svg id="chartMade" class="chart"></svg><figcaption>Average minutes late, for students who arrive late</figcaption></figure>
+      <figure class="wide"><svg id="chartSeg" class="chart"></svg><figcaption>Share of class trips that arrive late, by kind of trip</figcaption></figure>
+    </section>
+
+    <section class="panel chapter" id="an-headway" role="tabpanel" aria-labelledby="tab-headway" hidden>
+      <div class="prose">
+        <h2>How evenly the buses come</h2>
+        <p id="hwText"></p>
+        <div class="seg" role="group" aria-label="Measure" id="hwMeasure"></div>
+      </div>
+      <figure><svg id="chartHw" class="chart" role="img"></svg><div class="tip" id="hwTip" hidden></div>
+        <figcaption id="hwCap"></figcaption></figure>
+      <div class="wide hw-hour">
+        <div class="route-pick" id="hwRoutes" role="group" aria-label="Choose a route"></div>
+        <figure><svg id="chartHwHour" class="chart" role="img"></svg><div class="tip" id="hwHourTip" hidden></div>
+          <figcaption id="hwHourCap"></figcaption></figure>
+      </div>
+    </section>
+
+    <section class="panel chapter" id="an-tsd" role="tabpanel" aria-labelledby="tab-tsd" hidden>
+      <div class="prose">
+        <h2>Every bus, stop by stop</h2>
+        <p id="tsdText"></p>
+      </div>
+      <div class="tsd-ctrls">
+        <div class="route-pick" id="tsdRoutes" role="group" aria-label="Choose a route"></div>
+        <div class="seg" role="group" aria-label="Time of day" id="tsdWindow"></div>
+        <label class="bus-slider">Follow one bus <output id="tsdBusOut">all buses</output>
+          <input type="range" id="tsdBus" min="0" max="10" step="1" value="0"></label>
+      </div>
+      <figure class="wide tsd-fig"><svg id="chartTsd" class="chart" role="img"></svg>
+        <figcaption id="tsdCap"></figcaption></figure>
+    </section>
+
+    <section class="panel" id="an-fixes" role="tabpanel" aria-labelledby="tab-fixes" hidden>
+      <div class="chapter" id="fix-costs">
+        <div class="prose">
+          <h2>What would get more students on time?</h2>
+          <p id="fixesText"></p>
+        </div>
+        <figure class="wide"><svg id="chartFixes" class="chart"></svg><div class="tip" id="fixTip" hidden></div><figcaption>Each dot is one change to the network or its rules. Further right costs more bus-hours a day; higher gets more students to class on time.</figcaption></figure>
+      </div>
+
+      <section class="lab" id="lab">
+        <div class="prose">
+          <h2>Try your own fix</h2>
+          <p>Change the network or its rules and rerun the whole day. A run takes 20 seconds to a minute, depending on your computer.</p>
+        </div>
+        <form id="labForm" class="lab-grid">
+          <fieldset>
+            <legend>Start from</legend>
+            <select id="preset"></select>
+          </fieldset>
+          <fieldset>
+            <legend>Buses</legend>
+            <label>Room on each bus <output id="capOut">70</output>
+              <input type="range" id="cap" min="40" max="110" step="5" value="70"></label>
+            <label class="check"><input type="checkbox" id="allDoor"> Board through both doors</label>
+            <label>When drivers wait
+              <select id="rule">
+                <option value="preset">As in the starting point</option>
+                <option value="schedule">Wait for the timetable at timepoints</option>
+                <option value="headway">Wait to keep buses evenly spaced</option>
+                <option value="none">Never wait</option>
+              </select></label>
+          </fieldset>
+          <fieldset class="freq">
+            <legend>How often each route runs</legend>
+            <div id="freqRows"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Students</legend>
+            <label>Extra minutes between classes <output id="passOut">0</output>
+              <input type="range" id="pass" min="0" max="15" step="5" value="0"></label>
+            <label>Classes attended <output id="attOut">100%</output>
+              <input type="range" id="att" min="60" max="100" step="5" value="100"></label>
+          </fieldset>
+          <div class="lab-actions">
+            <button type="submit" class="btn primary" id="runBtn">Run this day</button>
+            <button type="button" class="btn" id="resetBtn">Reset</button>
+            <span class="status" id="labStatus" role="status"></span>
+          </div>
+        </form>
+        <div id="labResult" class="lab-result" hidden>
+          <h3>Your day compared with today's timetable</h3>
+          <div class="deltas" id="deltas"></div>
+          <button class="btn" id="replayBtn">Replay your day in 3D</button>
+        </div>
+      </section>
+    </section>
   </div>
 </div>
 
-<section class="hero" id="day" aria-label="The simulated day">
-  <div class="hero-pin">
-    <div class="hero-text">
-      <h1>One simulated Wednesday on the Rutgers buses</h1>
-      <p class="finding" id="finding"></p>
-      <div class="clock" aria-live="off"><span id="clock">6:00</span><span id="ampm">am</span></div>
-      <dl class="tally">
-        <div class="ontime"><dt><svg class="ico" aria-hidden="true"><use href="#i-ontime"/></svg>on time</dt><dd id="nOn">0</dd></div>
-        <div class="late"><dt><svg class="ico" aria-hidden="true"><use href="#i-late"/></svg>late</dt><dd id="nLate">0</dd></div>
-      </dl>
-      <p class="tally-note">students reaching class so far</p>
-      <p class="source" id="replaySource" hidden></p>
-    </div>
-    <div class="player">
-      <button id="play" class="btn icon" aria-label="Play"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg></button>
-      <div class="speed" role="group" aria-label="Playback speed">
-        <button class="chip" data-speed="0.0015" aria-pressed="false" aria-label="Real-time speed" title="One simulated second per second">Real-time</button>
-        <button class="chip" data-speed="0.03" aria-pressed="true" aria-label="20 times real time" title="20 simulated seconds per second">2×</button>
-        <button class="chip" data-speed="0.15" aria-pressed="false" aria-label="100 times real time" title="100 simulated seconds per second">Fast</button>
-      </div>
-      <div class="scrub">
-        <svg id="scrub" role="slider" tabindex="0" aria-label="Time of day. Above the line, arrivals on time; below, late, every 5 minutes" aria-valuemin="6" aria-valuemax="24"></svg>
-        <div class="tip" id="scrubTip" hidden></div>
-      </div>
+<div class="view" id="view-built" hidden>
+  <div class="page built">
+    <header class="page-head slim">
+      <h1>How I built it</h1>
+      <p class="lede">An illustrated tour of how the simulation is made is on its way. This is the route it will take.</p>
+    </header>
+    <figure class="built-fig">
+      <svg id="builtArt" viewBox="0 0 1200 620" role="img" aria-labelledby="builtArtTitle">
+        <title id="builtArtTitle">Data from the timetable, the class schedule and live bus positions flows into the simulation, which drives the map and the 3D view</title>
+        <defs>
+          <pattern id="bgrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#dfe5ec" stroke-width="1"/></pattern>
+        </defs>
+        <rect width="1200" height="620" rx="24" fill="url(#bgrid)"/>
+        <path id="road" class="b-road" d="M170 110 C 360 110, 360 310, 520 310 M170 510 C 360 510, 360 310, 520 310 M170 310 H 520 M680 310 C 840 310, 860 190, 1030 190 M680 310 C 840 310, 860 430, 1030 430"/>
+        <path id="lane1" d="M170 110 C 360 110, 360 310, 520 310 H 680 C 840 310, 860 190, 1030 190" fill="none"/>
+        <path id="lane2" d="M170 510 C 360 510, 360 310, 520 310 H 680 C 840 310, 860 430, 1030 430" fill="none"/>
+        <path id="lane3" d="M170 310 H 680 C 840 310, 860 190, 1030 190" fill="none"/>
+        <!-- sources -->
+        <g class="b-node" transform="translate(170 110)"><circle r="46"/><g class="b-ico"><rect x="-20" y="-16" width="40" height="32" rx="4"/><path d="M-20 -6H20M-8 -16V16M6 -16V16"/></g><text y="72">Timetable</text><text y="92" class="b-sub">TripShot GTFS</text></g>
+        <g class="b-node" transform="translate(170 310)"><circle r="46"/><g class="b-ico"><path d="M-22 -10L0 -20L22 -10L0 0Z"/><path d="M-12 -5V9C-12 14 12 14 12 9V-5"/></g><text y="72">Classes and students</text><text y="92" class="b-sub">Schedule of Classes, WebReg rule</text></g>
+        <g class="b-node" transform="translate(170 510)"><circle r="46"/><g class="b-ico"><circle r="5"/><path d="M-12 -12A17 17 0 0 1 12 -12M-19 -19A27 27 0 0 1 19 -19"/></g><text y="72">Live bus positions</text><text y="92" class="b-sub">every 30 s, logged since 5 Dec</text></g>
+        <!-- engine -->
+        <g class="b-engine" transform="translate(600 310)"><rect x="-80" y="-70" width="160" height="140" rx="22"/>
+          <g class="b-gear"><circle r="26"/><path d="M0 -38V-26M0 26V38M-38 0H-26M26 0H38M-27 -27L-18 -18M18 18L27 27M-27 27L-18 18M18 -18L27 -27"/></g>
+          <text y="104">The simulation</text><text y="124" class="b-sub">every bus and student, second by second</text></g>
+        <!-- outputs -->
+        <g class="b-node" transform="translate(1030 190)"><circle r="46"/><g class="b-ico"><path d="M-20 12L-6 -2L4 6L20 -12"/><circle cx="-20" cy="12" r="3"/><circle cx="20" cy="-12" r="3"/></g><text y="72">The 2D map</text><text y="92" class="b-sub">and the charts</text></g>
+        <g class="b-node" transform="translate(1030 430)"><circle r="46"/><g class="b-ico"><path d="M0 -20L18 -10V10L0 20L-18 10V-10ZM-18 -10L0 0L18 -10M0 0V20"/></g><text y="72">The 3D view</text><text y="92" class="b-sub">Three.js replay</text></g>
+        <!-- buses driving the lanes -->
+        <g class="b-bus"><rect x="-14" y="-7" width="28" height="14" rx="4"/><animateMotion dur="9s" repeatCount="indefinite" rotate="auto"><mpath href="#lane1"/></animateMotion></g>
+        <g class="b-bus late"><rect x="-14" y="-7" width="28" height="14" rx="4"/><animateMotion dur="11s" begin="-4s" repeatCount="indefinite" rotate="auto"><mpath href="#lane2"/></animateMotion></g>
+        <g class="b-bus"><rect x="-14" y="-7" width="28" height="14" rx="4"/><animateMotion dur="10s" begin="-7s" repeatCount="indefinite" rotate="auto"><mpath href="#lane3"/></animateMotion></g>
+      </svg>
+      <figcaption><span class="soon">Tech demo in progress</span> Each stop on this map will open into an animated chapter.</figcaption>
+    </figure>
+  </div>
+</div>
+
+<div class="view" id="view-more" hidden>
+  <div class="page">
+    <header class="page-head slim"><h1>More detail</h1></header>
+    <div class="cards">
+      <a class="card" href="#schedule"><b>The timetable</b><span>Ten routes, four campuses, and the classes the simulation starts from</span></a>
+      <a class="card" href="#finals"><b>An exam day</b><span>The same buses on a finals day, checked against the real buses</span></a>
+      <a class="card" href="#model"><b>How it works</b><span>How the simulation decides who is late, step by step</span></a>
     </div>
   </div>
-</section>
-
-<section class="qmark" id="why" aria-labelledby="whyTitle">
-  <div class="qmark-pin">
-    <svg class="qm" viewBox="0 0 100 130" aria-hidden="true">
-      <path class="qm-hook" d="M22 40 C22 12 78 8 78 38 C78 60 50 62 50 86" pathLength="1"/>
-      <circle class="qm-dot" cx="50" cy="112" r="7"/>
-    </svg>
-    <h2 id="whyTitle">Why are <span id="whyPct">so many</span> of trips to class late?</h2>
-  </div>
-</section>
-
-<main class="why-part">
-  <section class="chapter" id="waves" data-moment="rush">
-    <div class="prose">
-      <h2>The day comes in waves</h2>
-      <p id="wavesText"></p>
-    </div>
-    <figure><svg id="chartWaves" class="chart"></svg><figcaption>Bus boardings each hour, today's timetable</figcaption></figure>
-  </section>
-
-  <section class="chapter" id="breaks" data-moment="stop">
-    <div class="prose">
-      <h2>Where the line breaks</h2>
-      <p id="breaksText"></p>
-    </div>
-    <figure><svg id="chartBreaks" class="chart"></svg><figcaption>Times a student was left at the stop by a full bus, worst stop-hours</figcaption></figure>
-  </section>
-
-  <section class="chapter" id="made" data-moment="fullbus">
-    <div class="prose">
-      <h2>What the lateness is made of</h2>
-      <p id="madeText"></p>
-    </div>
-    <figure><svg id="chartMade" class="chart"></svg><figcaption>Average minutes late, for students who arrive late</figcaption></figure>
-    <figure class="wide"><svg id="chartSeg" class="chart"></svg><figcaption>Share of class trips that arrive late, by kind of trip</figcaption></figure>
-  </section>
-</main>
-
-<main class="fixes-part" id="fixes">
-  <header class="page-head slim">
-    <h1>What would get more students there on time</h1>
-  </header>
-
-  <section class="chapter" id="fix-costs">
-    <div class="prose">
-      <h2>Fixes, and what they cost</h2>
-      <p id="fixesText"></p>
-    </div>
-    <figure class="wide"><svg id="chartFixes" class="chart"></svg><div class="tip" id="fixTip" hidden></div><figcaption>Each dot is one change to the network or its rules. Further right costs more bus-hours a day; higher gets more students to class on time.</figcaption></figure>
-  </section>
-
-  <section class="lab" id="lab">
-    <div class="prose">
-      <h2>Try your own fix</h2>
-      <p>Change the network or its rules and rerun the whole day. A run takes 20 seconds to a minute, depending on your computer.</p>
-    </div>
-    <form id="labForm" class="lab-grid">
-      <fieldset>
-        <legend>Start from</legend>
-        <select id="preset"></select>
-      </fieldset>
-      <fieldset>
-        <legend>Buses</legend>
-        <label>Room on each bus <output id="capOut">70</output>
-          <input type="range" id="cap" min="40" max="110" step="5" value="70"></label>
-        <label class="check"><input type="checkbox" id="allDoor"> Board through both doors</label>
-        <label>When drivers wait
-          <select id="rule">
-            <option value="preset">As in the starting point</option>
-            <option value="schedule">Wait for the timetable at timepoints</option>
-            <option value="headway">Wait to keep buses evenly spaced</option>
-            <option value="none">Never wait</option>
-          </select></label>
-      </fieldset>
-      <fieldset class="freq">
-        <legend>How often each route runs</legend>
-        <div id="freqRows"></div>
-      </fieldset>
-      <fieldset>
-        <legend>Students</legend>
-        <label>Extra minutes between classes <output id="passOut">0</output>
-          <input type="range" id="pass" min="0" max="15" step="5" value="0"></label>
-        <label>Classes attended <output id="attOut">100%</output>
-          <input type="range" id="att" min="60" max="100" step="5" value="100"></label>
-      </fieldset>
-      <div class="lab-actions">
-        <button type="submit" class="btn primary" id="runBtn">Run this day</button>
-        <button type="button" class="btn" id="resetBtn">Reset</button>
-        <span class="status" id="labStatus" role="status"></span>
-      </div>
-    </form>
-    <div id="labResult" class="lab-result" hidden>
-      <h3>Your day compared with today's timetable</h3>
-      <div class="deltas" id="deltas"></div>
-      <button class="btn" id="replayBtn">Replay your day in 3D</button>
-    </div>
-  </section>
-</main>
-
-<section class="more" id="more" aria-labelledby="moreTitle">
-  <h2 id="moreTitle">More detail</h2>
-  <div class="cards">
-    <a class="card" href="#schedule"><b>The timetable</b><span>Ten routes, four campuses, and the classes the simulation starts from</span></a>
-    <a class="card" href="#finals"><b>An exam day</b><span>The same buses on a finals day, checked against the real buses</span></a>
-    <a class="card" href="#model"><b>How it works</b><span>How the simulation decides who is late, step by step</span></a>
-  </div>
-</section>
 </div>
 
 <div class="view" id="view-schedule" hidden>
@@ -362,12 +437,13 @@
   </div>
 </div>
 
-<script src="data/story_data.js?v=20261205j"></script>
-<script src="data/schedule_data.js?v=20261205j"></script>
-<script src="data/finals_data.js?v=20261205j"></script>
-<script src="data/compare_data.js?v=20261205j"></script>
-<script src="story.js?v=20261209e"></script>
-<script src="tabs.js?v=20261209e"></script>
+<script src="data/story_data.js?v=20261216a"></script>
+<script src="data/schedule_data.js?v=20261216a"></script>
+<script src="data/finals_data.js?v=20261216a"></script>
+<script src="data/compare_data.js?v=20261216a"></script>
+<script src="story.js?v=20261216a"></script>
+<script src="analysis.js?v=20261216a"></script>
+<script src="tabs.js?v=20261216a"></script>
 <script src="schedule.js?v=20261205j"></script>
 <script src="model.js?v=20261205j"></script>
 <script src="finals.js?v=20261209d"></script>

@@ -44,8 +44,9 @@
       boardAllDoors: false,      // true = boarding split over 2 doors (scenario lever)
     },
     runTime: {
-      tripCV: 0.06,              // ASSUMPTION until T6 real-time logs calibrate it: trip-level (traffic) variation
-      segmentCV: 0.10,           // ASSUMPTION: stop-to-stop variation
+      tripCV: 0.09,              // MEASURED (engine/analysis/rt_segments.py, TripShot logs of class days 7-10 Dec 2026): trip-level variation
+      segmentCV: 0.24,           // MEASURED (same source): stop-to-stop variation. Both centred per segment, not per hour, since the
+                                 // engine has no time-of-day speeds yet; with them (roadmap 1.3) the fit is 0.06 / 0.22
     },
     control: {
       rule: 'schedule',          // 'schedule' | 'terminal' | 'headway' | 'none'

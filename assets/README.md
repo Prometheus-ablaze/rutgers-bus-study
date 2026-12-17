@@ -2,7 +2,7 @@
 
 | Folder | What goes here | Never here |
 |---|---|---|
-| `web/` | The 2D story site (`index.html`, `story.js`, `story.css`, `tabs.js`, `schedule.js`, `model.js`, `finals.js`, `runner.html`) and the 3D view in `web/ops/` (`index.html`, `ops.js`, `ops.css`, `bus_lab.html`, `bus_blueprint.html`) | Data; numbers about a campus |
+| `web/` | The 2D site (`index.html`, `story.js`, `analysis.js`, `story.css`, `tabs.js`, `schedule.js`, `model.js`, `finals.js`, `runner.html`) and the 3D view in `web/ops/` (`index.html`, `ops.js`, `ops.css`, `bus_lab.html`, `bus_blueprint.html`) | Data; numbers about a campus |
 | `models/` | Procedural wireframe models (`models.js`: bus, driver, riders, shelter) and the bus dimensions (`bus_spec.json`) | |
 | `theme/` | Colour schemes (`palette.js`) and look settings: line widths, bloom, motion (`look.json`) | |
 | `vendor/three/` | Three.js 0.187.0 (MIT), so the 3D view works offline | Edits: replace the whole version |

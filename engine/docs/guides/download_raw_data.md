@@ -149,4 +149,5 @@ Then rebuild and verify as in [AGENTS.md](../../../AGENTS.md): build the bundle,
 | Rebuild the engine bundle (`build_data.py`) | Rutgers GTFS (pinned zip), SOC, building list, housing footprints, `inputs/campuses.geojson` |
 | Rebuild the 3D map geometry (`make_geo.py`) | Rutgers GTFS (pinned zip), `inputs/campuses.geojson` |
 | Real vs simulated (`compare_rt.py`) | `observed/positions/*.csv.gz` (committed), newest Rutgers GTFS |
+| Real running times (`rt_segments.py`) | `observed/positions/*.csv.gz` (committed), newest Rutgers GTFS (with `shapes.txt`) |
 | Network study across systems | every system's GTFS, plus `inputs/stops_campus.csv` for each system studied |

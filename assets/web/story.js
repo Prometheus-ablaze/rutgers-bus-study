@@ -1,4 +1,5 @@
-/* Story page: replay map, scrubber, chapter charts, and the lab (runs the engine in worker.js). */
+/* The day (one screen: 3D replay, minimap, clock, player) and the charts and lab of "Why are trips late"
+   (drawn when that tab is shown; analysis.js runs its sub-tabs). The lab runs the engine in worker.js. */
 (function () {
   'use strict';
   const S = window.STORY;
@@ -76,7 +77,9 @@
     }
     const cumOn = [0], cumLate = [0];
     for (let i = 0; i < nb; i++) { cumOn.push(cumOn[i] + on[i]); cumLate.push(cumLate[i] + late[i]); }
-    R = { stops, vehicles, stopWait, seg, on, late, cumOn, cumLate, label };
+    const maxSeg = Math.max(1, ...Object.values(seg));
+    const segList = Object.entries(seg).map(([k, n]) => { const [a, b] = k.split('-').map(Number); return [a, b, Math.sqrt(n / maxSeg)]; });
+    R = { stops, vehicles, stopWait, segList, on, late, cumOn, cumLate, label };
     current = { rep, cap };
     if (ready3d) send3dReplay();
     $('replaySource').textContent = 'Showing: ' + label;
@@ -115,81 +118,116 @@
     const lat0 = pts.reduce((a, s) => a + s.lat, 0) / pts.length, kx = Math.cos(lat0 * Math.PI / 180);
     const xs = pts.map(s => s.lon * kx), ys = pts.map(s => -s.lat);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-    const mini = mode === '3d', pad = mini ? 16 : 56, foot = mini ? 0 : 30, W = box.width, H = box.height;
-    const sc = Math.min((W - 2 * pad) / (maxX - minX), (H - 2 * pad - foot) / (maxY - minY));
-    const ox = (W - sc * (maxX - minX)) / 2, oy = (H - foot - sc * (maxY - minY)) / 2;
-    P = { W, H, mini, k: mini ? 0.45 : 1, xy: s => [ox + (s.lon * kx - minX) * sc, oy + (-s.lat - minY) * sc] };
+    const mini = mode === '3d', pad = mini ? 24 : 56, foot = 0, W = box.width, H = box.height;
+    if (!W || !H) { P = null; return; }
+    // the full map keeps clear of the hero card on the left when there is room beside it
+    const card = document.querySelector('.hero-text').getBoundingClientRect();
+    const left = !mini && W - (card.right - box.left) > 420 ? Math.max(pad, card.right - box.left + 24) : pad;
+    const sc = Math.min((W - left - pad) / (maxX - minX), (H - 2 * pad - foot) / (maxY - minY));
+    const ox = left + (W - left - pad - sc * (maxX - minX)) / 2, oy = (H - foot - sc * (maxY - minY)) / 2;
+    P = { W, H, mini, k: mini ? 0.75 : 1, xy: s => [ox + (s.lon * kx - minX) * sc, oy + (-s.lat - minY) * sc] };
     R.stops.forEach(s => { [s.x, s.y] = P.xy(s); });
     // campus label anchors
     const groups = {};
     R.stops.forEach(s => { if (s.campus && s.campus !== 'Off-campus') (groups[s.campus] = groups[s.campus] || []).push(s); });
+    // full map: names above each campus; minimap: beside it, on the side with more room, so they never cover the network
     P.campus = Object.entries(groups).map(([c, ss]) => {
       const x = ss.reduce((a, s) => a + s.x, 0) / ss.length, y = Math.min(...ss.map(s => s.y));
-      return { name: c, x, y: y - (mini ? 8 : 26) };
+      if (!mini) return { name: c, x, y: y - 26, align: 'center' };
+      const cy = ss.reduce((a, s) => a + s.y, 0) / ss.length, left = x < W / 2;
+      const x0 = Math.min(...ss.map(s => s.x)) - 10, x1 = Math.max(...ss.map(s => s.x)) + 10;
+      return { name: c, x: left ? x0 : x1, x0, x1, y: cy + 5, align: left ? 'right' : 'left' };
     });
+    drawStatic(dpr);
+  }
+  // the network, campus names and stops never change during a replay: draw them once per size into an offscreen layer
+  let layer = null;
+  function drawStatic(dpr) {
+    layer = layer || document.createElement('canvas');
+    layer.width = canvas.width; layer.height = canvas.height;
+    const c = layer.getContext('2d'), k = P.k;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (P.mini) { c.fillStyle = '#ffffff'; c.fillRect(0, 0, P.W, P.H); }
+    c.lineCap = 'round'; c.strokeStyle = P.mini ? '#a9b5c3' : '#c9d1db';
+    for (const [a, b, w] of R.segList) {
+      const A = R.stops[a], B = R.stops[b];
+      c.lineWidth = k * (1.5 + 5 * w);
+      c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke();
+    }
+    c.font = `600 ${P.mini ? 14 : 22}px "Barlow Condensed", sans-serif`; c.textAlign = 'center'; c.fillStyle = P.mini ? '#4a5568' : '#7a8699';
+    c.strokeStyle = '#ffffff'; c.lineWidth = P.mini ? 4 : 6; c.lineJoin = 'round';
+    // minimap: each name goes on its preferred side, else the other side, else is left out (never off the map, never on another name)
+    const placed = [];
+    for (const cp of P.campus) {
+      if (P.mini) {
+        const w = c.measureText(cp.name).width, h = 14;
+        const sides = cp.align === 'left' ? [['left', cp.x1], ['right', cp.x0]] : [['right', cp.x0], ['left', cp.x1]];
+        const fits = ([al, x]) => {
+          const a = al === 'left' ? x : x - w, b = a + w;
+          return a >= 2 && b <= P.W - 2 && !placed.some(p => a < p[1] && b > p[0] && cp.y - h < p[3] && cp.y > p[2]) && [a, b];
+        };
+        const side = sides.find(fits); if (!side) continue;
+        const [a, b] = fits(side); placed.push([a, b, cp.y - h, cp.y]);
+        cp.align = side[0]; cp.x = side[1];
+      }
+      c.textAlign = cp.align; c.strokeText(cp.name, cp.x, cp.y); c.fillText(cp.name, cp.x, cp.y);
+    }
+    c.fillStyle = '#fff'; c.strokeStyle = '#172033'; c.lineWidth = P.mini ? 1 : 1.5;
+    for (const s of R.stops) { c.beginPath(); c.arc(s.x, s.y, P.mini ? 2.4 : 4, 0, Math.PI * 2); c.fill(); c.stroke(); }
   }
   function lerpColor(a, b, f) {
     const pa = [1, 3, 5].map(i => parseInt(a.substr(i, 2), 16)), pb = [1, 3, 5].map(i => parseInt(b.substr(i, 2), 16));
     return 'rgb(' + pa.map((x, i) => Math.round(x + (pb[i] - x) * f)).join(',') + ')';
   }
   let hoverStop = -1;
+  const shownText = {};
+  function setText(id, v) { if (shownText[id] !== v) { shownText[id] = v; $(id).textContent = v; } }
   function render() {
     if (!R) return;
     const t = state.t;
     if (P) draw2d(t);
     // clock + tallies
     const [c, ap] = clockParts(t);
-    $('clock').textContent = c; $('ampm').textContent = ap;
+    setText('clock', c); setText('ampm', ap);
     const fb = (t - T0) / BIN, i = Math.max(0, Math.min(R.on.length, Math.floor(fb))), fr = Math.max(0, Math.min(1, fb - i));
     const on = R.cumOn[i] + (i < R.on.length ? R.on[i] * fr : 0), late = R.cumLate[i] + (i < R.late.length ? R.late[i] * fr : 0);
-    $('nOn').textContent = fmt(on); $('nLate').textContent = fmt(late);
+    setText('nOn', fmt(on)); setText('nLate', fmt(late));
     movePlayhead();
     if (mode === '3d' && ready3d) post3d({ type: 'time', t });
   }
   function draw2d(t) {
     ctx.clearRect(0, 0, P.W, P.H);
-    const k = P.k;
-    // network
-    const maxSeg = Math.max(...Object.values(R.seg));
-    ctx.lineCap = 'round';
-    for (const [k, n] of Object.entries(R.seg)) {
-      const [a, b] = k.split('-').map(Number), A = R.stops[a], B = R.stops[b];
-      ctx.strokeStyle = '#c9d1db'; ctx.lineWidth = k * (1.5 + 5 * Math.sqrt(n / maxSeg));
-      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(layer, 0, 0); ctx.restore();
+    // people left waiting
+    ctx.fillStyle = 'rgba(232,89,12,0.14)'; ctx.strokeStyle = '#e8590c'; ctx.lineWidth = P.mini ? 1.4 : 2;
+    ctx.font = '600 15px "Barlow Condensed", sans-serif'; ctx.textAlign = 'left';
+    for (let i = 0; i < R.stops.length; i++) {
+      const w = waitingAt(i, t); if (w <= 0) continue;
+      const s = R.stops[i], r = P.mini ? Math.min(14, 3 + 0.45 * Math.sqrt(w)) : 6 + 2.2 * Math.sqrt(w);
+      ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (w >= 40 && !P.mini) { ctx.fillStyle = '#b43f00'; ctx.fillText(fmt(w) + ' waiting', s.x + r + 4, s.y + 5); ctx.fillStyle = 'rgba(232,89,12,0.14)'; }
     }
-    // campus names
-    ctx.font = `600 ${P.mini ? 11 : 22}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#7a8699';
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6 * k; ctx.lineJoin = 'round';
-    for (const c of P.campus) { ctx.strokeText(c.name, c.x, c.y); ctx.fillText(c.name, c.x, c.y); }
-    // stops + people left waiting
-    R.stops.forEach((s, i) => {
-      const w = waitingAt(i, t);
-      if (w > 0) {
-        const r = P.mini ? Math.min(9, 2 + 0.3 * Math.sqrt(w)) : 6 + 2.2 * Math.sqrt(w);
-        ctx.fillStyle = 'rgba(232,89,12,0.12)'; ctx.strokeStyle = '#e8590c'; ctx.lineWidth = P.mini ? 1 : 2;
-        ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        if (w >= 40 && !P.mini) {
-          ctx.font = '600 15px "Barlow Condensed", sans-serif'; ctx.fillStyle = '#b43f00'; ctx.textAlign = 'left';
-          ctx.fillText(fmt(w) + ' waiting', s.x + r + 4, s.y + 5);
-        }
-      }
-      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#172033'; ctx.lineWidth = P.mini ? 0.8 : i === hoverStop ? 2.5 : 1.5;
-      ctx.beginPath(); ctx.arc(s.x, s.y, P.mini ? 1.8 : i === hoverStop ? 5.5 : 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    });
-    // buses
+    if (hoverStop >= 0 && !P.mini) {
+      const s = R.stops[hoverStop];
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#172033'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(s.x, s.y, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    // buses: pale when empty, deep blue when full
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = P.mini ? 1.3 : 2;
+    const br = P.mini ? 4.4 : 6.5;
     for (const v of R.vehicles) {
       const b = busAt(v, t); if (!b) continue;
       const A = R.stops[b.stop];
       let x = A.x, y = A.y;
       if (b.next !== undefined) { const B = R.stops[b.next]; x += (B.x - A.x) * b.f; y += (B.y - A.y) * b.f; }
-      const f = Math.min(1, b.load / cap);
-      ctx.fillStyle = lerpColor('#b6d5f8', '#0e3d7e', f);
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = P.mini ? 1 : 2;
-      ctx.beginPath(); ctx.arc(x, y, P.mini ? 3.2 : 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = busColor(Math.min(1, b.load / cap));
+      ctx.beginPath(); ctx.arc(x, y, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
   }
+  const busColors = Array.from({ length: 11 }, (_, i) => lerpColor('#9cc6f5', '#0e3d7e', i / 10));
+  const busColor = f => busColors[Math.round(f * 10)];
   canvas.addEventListener('pointermove', e => {
-    if (!R) return;
+    if (!R || !P || P.mini) return;
     const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
     let best = -1, bd = 16;
     R.stops.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = i; } });
@@ -249,9 +287,15 @@
   function setMode(m) {
     mode = m; wrap.dataset.mode = m; frame3d.hidden = m !== '3d';
     if (m === '3d' && !frame3d.getAttribute('src')) frame3d.src = 'ops/index.html?embed=1';
+    $('back3d').hidden = m === '3d' || !hasGL2;
+    $('mapTip').hidden = true;
     if (R) fitMap();
     render();
   }
+  // the minimap opens the full 2D map; "Back to 3D" returns
+  canvas.addEventListener('click', () => { if (mode === '3d') setMode('2d'); });
+  $('back3d').addEventListener('click', () => setMode('3d'));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && mode === '2d' && hasGL2 && window.RUTabs && window.RUTabs.current() === 'story') setMode('3d'); });
   addEventListener('message', ev => {
     const m = ev.data;
     if (ev.origin !== location.origin || ev.source !== frame3d.contentWindow || !m || !m.ru) return;
@@ -284,47 +328,7 @@
     if (autoplay) setPlaying(true);
   }
 
-  /* ================================================================ the scrolling story */
-  // The 3D view lives in a fixed stage (#stage). Under the hero it fills the screen and fades as the hero scrolls
-  // away: the text first, then the scene dims, shrinks a little and blurs. Over the question mark it is gone, and the
-  // replay pauses. Beside the Why late chapters it returns as a panel, and each chapter reaching the middle of the
-  // screen jumps it to that chapter's moment. Everything follows the scroll position, so scrolling back reverses it.
-  const stage = $('stage'), heroEl = $('day'), qEl = $('why'), whyEl = document.querySelector('.why-part');
-  const qHook = document.querySelector('.qm-hook'), rootStyle = document.documentElement.style;
-  const chapters = [...whyEl.querySelectorAll('.chapter[data-moment]')];
-  const clamp01 = x => Math.max(0, Math.min(1, x));
-  let stageState = 'hero', autoPaused = false, activeChapter = null;
-  function measure() {
-    rootStyle.setProperty('--nav-h', document.querySelector('.tabs').offsetHeight + 'px');
-    rootStyle.setProperty('--player-h', document.querySelector('.player').offsetHeight + 'px');
-  }
-  function onScroll() {
-    if (window.RUTabs && window.RUTabs.current() !== 'story') return;
-    const vh = innerHeight, hr = heroEl.getBoundingClientRect();
-    const p = clamp01(-hr.top / Math.max(1, hr.height - vh));
-    rootStyle.setProperty('--hero-p', p.toFixed(3));
-    const wr = whyEl.getBoundingClientRect();
-    const inWhy = wr.top < vh * 0.55 && wr.bottom > vh * 0.45;
-    const next = inWhy ? 'side' : p < 1 ? 'hero' : 'off';
-    if (next !== stageState) {
-      stageState = next; stage.dataset.state = next;
-      if (next === 'off') { if (state.playing) { autoPaused = true; setPlaying(false); } }
-      else if (autoPaused) { autoPaused = false; setPlaying(true); }
-    }
-    // the question mark draws itself across its section, then its dot and the question appear
-    const qr = qEl.getBoundingClientRect();
-    const qp = reduceMotion ? 1 : clamp01((vh - qr.top) / qr.height);
-    qHook.style.strokeDashoffset = String(1 - clamp01((qp - 0.12) / 0.4));
-    rootStyle.setProperty('--q-dot', clamp01((qp - 0.52) / 0.06).toFixed(3));
-    rootStyle.setProperty('--q-text', clamp01((qp - 0.56) / 0.12).toFixed(3));
-    // the chapter at the middle of the screen sets the 3D moment
-    if (inWhy) {
-      const on = chapters.find(c => { const r = c.getBoundingClientRect(); return r.top < vh / 2 && r.bottom > vh / 2; });
-      if (on && on !== activeChapter) { activeChapter = on; playMoment(on.dataset.moment, !reduceMotion); }
-    } else activeChapter = null;
-  }
-  addEventListener('scroll', onScroll, { passive: true }); // scroll events already come at most once a frame
-  // the stage changes size as it moves between full screen and the side panel: keep the minimap fitted
+  // keep the map fitted when its box changes size (window resize, minimap <-> full map)
   new ResizeObserver(() => { if (R) { fitMap(); render(); } }).observe(canvas);
 
   const scrub = $('scrub');
@@ -599,8 +603,8 @@
   /* ================================================================ boot */
   function drawCharts() { drawWaves(); drawBreaks(); drawMade(); drawFixes(); }
   loadReplay(S.replay, "today's timetable", 70);
-  // other tabs can replay their own day on this map (e.g. the finals day)
   window.RUStory = {
+    // other tabs can replay their own day on this map (e.g. the finals day)
     replay(rep, label, capacity, startSec) {
       loadReplay(rep, label, capacity || 70);
       if (hasGL2) { setMode('3d'); post3d({ type: 'focus', kind: 'overview', t: startSec || 7.5 * 3600 }); }
@@ -608,12 +612,15 @@
       fitMap(); drawScrub(); render();
       setPlaying(true);
     },
+    drawCharts,
+    // "Watch" buttons on the analysis tab: go to The day and play that moment
+    watch(kind) { location.hash = 'day'; setTimeout(() => playMoment(kind, !reduceMotion), 60); },
   };
-  drawCharts();
-  // charts need a width: draw them again whenever the story is shown
-  document.addEventListener('viewshown', e => { if (e.detail.view === 'story') { measure(); drawCharts(); onScroll(); } });
+  const onStory = () => window.RUTabs && window.RUTabs.current() === 'story';
+  document.addEventListener('viewshown', e => { if (e.detail.view === 'story') { measure(); fitMap(); drawScrub(); render(); } });
   let rz;
-  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { measure(); fitMap(); drawScrub(); render(); drawCharts(); onScroll(); }, 120); });
+  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (onStory()) { measure(); fitMap(); drawScrub(); render(); } }, 120); });
+  function measure() { document.documentElement.style.setProperty('--nav-h', document.querySelector('.tabs').offsetHeight + 'px'); }
   measure();
   // the 3D view opens at the same time and day; coming back from it (?t=8:40) resumes here
   $('open3d').addEventListener('click', e => {
@@ -621,10 +628,10 @@
     e.currentTarget.href = `ops/index.html?day=${day}&t=${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
   });
   {
-    const cap = SC.diag_unlimited_capacity, b = B.classes;
-    $('whyPct').textContent = Math.round(b.lateShare * 100) + '%';
-    $('finding').innerHTML = `<b>${Math.round(b.lateShare * 100)}%</b> of trips to class arrive late, by ${b.meanLatenessMin.toFixed(0)} minutes on average.` +
+    const cap = SC.diag_unlimited_capacity, b = B.classes, p = Math.round(b.lateShare * 100);
+    $('finding').innerHTML = `<b>${p}%</b> of trips to class arrive late, by ${b.meanLatenessMin.toFixed(0)} minutes on average.` +
       (cap && cap.classes.meanLatenessMin < b.meanLatenessMin / 2 ? ' Most of that comes from full buses.' : '');
+    $('whyLede').textContent = `In the simulated Wednesday ${p}% of trips to class arrive late. Each tab below looks at one part of why, and the last one at what would help.`;
   }
   const back = /^(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get('t') || '');
   if (back) {

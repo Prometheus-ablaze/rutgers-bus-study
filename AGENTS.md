@@ -53,6 +53,8 @@ Python uses the project venv: `.venv/Scripts/python` on Windows (`pip install -r
 | Run scenarios | `node engine/analysis/run.js baseline rex_more`, or `--all` |
 | Rebuild the site's data after a run | `node engine/build/make_story.js`, `node engine/build/make_schedule.js`, `node engine/build/make_finals.js`, `.venv/Scripts/python engine/build/make_geo.py` |
 | Real vs simulated | `.venv/Scripts/python engine/analysis/compare_rt.py` |
+| Real stop-to-stop running times (and measured `runTime` variation) | `.venv/Scripts/python engine/analysis/rt_segments.py` |
+| Simulation vs real class days (seed range, missed trips, bus assignments, time-space diagram; also the site's `analysis_data.js` bundle) | `node engine/analysis/sim_seeds.js --seeds 20`, then `.venv/Scripts/python engine/analysis/validate_sim.py` |
 | Run every check | `node engine/checks/run_all.js` |
 | Check raw downloads against their manifest | `.venv/Scripts/python engine/checks/check_raw.py` |
 | Assemble the site into `dist/` | `node engine/build/site.js` (`--watch` keeps copying while you edit) |
