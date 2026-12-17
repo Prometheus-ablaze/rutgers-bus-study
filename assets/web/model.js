@@ -68,11 +68,11 @@
   /* ================================================================ pipeline */
   function pipeline() {
     const steps = [
+      ['m-bunch', 'The route', 'Running times vary; delays spread; drivers may wait'],
       ['m-day', 'Students', 'Real sections, majors and years; a home in a hall, off campus or a commuter lot'],
       ['m-trip', 'Each trip', 'Walk or bus, whichever is faster; aim to arrive 5 minutes early'],
       ['m-stop', 'The stop', 'Queue, board if there is room, else wait or walk'],
       ['m-dwell', 'Boarding', 'Seconds per rider keep the bus at the stop'],
-      ['m-bunch', 'The route', 'Running times vary; delays spread; drivers may wait'],
     ];
     $('pipeline').innerHTML = steps.map(([id, t, d]) => `<li><a href="#${id}"><b>${t}</b><span>${d}</span></a></li>`).join('');
     $('pipeline').addEventListener('click', e => {
