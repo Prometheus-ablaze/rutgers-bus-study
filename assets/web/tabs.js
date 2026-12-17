@@ -9,7 +9,7 @@
   const HASH = { story: 'day' };
   const NAV = { story: 'day', why: 'why', built: 'built', more: 'more', schedule: 'more', finals: 'more', model: 'more' };
   const TITLES = {
-    story: 'One Wednesday on the New Brunswick buses', why: 'Why are trips late · RU buses', built: 'How I built it · RU buses',
+    story: 'Racing the clock to class · RU buses', why: 'Why are trips late · RU buses', built: 'How I built it · RU buses',
     more: 'More detail · RU buses', schedule: 'The schedule · RU buses', finals: 'Finals week · RU buses', model: 'How it works · RU buses',
   };
   const ALIAS = { fixes: 'why/fixes', lab: 'why/fixes' };

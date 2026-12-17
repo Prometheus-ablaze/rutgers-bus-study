@@ -647,9 +647,7 @@
     e.currentTarget.href = `ops/index.html?day=${day}&t=${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
   });
   {
-    const cap = SC.diag_unlimited_capacity, b = B.classes, p = Math.round(b.lateShare * 100);
-    $('finding').innerHTML = `<b>${p}%</b> of trips to class arrive late, by ${b.meanLatenessMin.toFixed(0)} minutes on average.` +
-      (cap && cap.classes.meanLatenessMin < b.meanLatenessMin / 2 ? ' Most of that comes from full buses.' : '');
+    const p = Math.round(B.classes.lateShare * 100);
     $('whyLede').textContent = `In the simulated Wednesday ${p}% of trips to class arrive late. Follow the line: each stop looks at one reason why, and the last one at what would help.`;
   }
   const back = /^(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get('t') || '');

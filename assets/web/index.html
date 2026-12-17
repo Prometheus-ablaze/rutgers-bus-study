@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>One Wednesday on the New Brunswick buses</title>
+<title>Racing the clock to class · RU buses</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="story.css?v=20261217f">
+<link rel="stylesheet" href="story.css?v=20261217k">
 </head>
 <body>
 
@@ -46,12 +46,10 @@
     <div class="tip" id="mapTip" hidden></div>
     <p class="mini-hint" id="miniHint" aria-hidden="true"><svg class="ico"><use href="#i-expand"/></svg>Click the map to go full screen</p>
     <button class="pill back3d" id="back3d" type="button" hidden><svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg>Back to 3D</button>
-    <a class="pill open3d" id="open3d" href="ops/index.html" title="Every bus, the timeline and camera views"><svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg>Open the 3D view</a>
   </div>
 
   <div class="hero-text">
-    <h1>One simulated Wednesday on the Rutgers buses</h1>
-    <p class="finding" id="finding"></p>
+    <h1>Racing the clock to class</h1>
     <div class="clock" aria-live="off"><span id="clock">6:00</span><span id="ampm">am</span></div>
     <dl class="tally">
       <div class="ontime"><dt><svg class="ico" aria-hidden="true"><use href="#i-ontime"/></svg>on time</dt><dd id="nOn">0</dd></div>
@@ -59,7 +57,7 @@
     </dl>
     <p class="tally-note">students reaching class so far</p>
     <p class="source" id="replaySource" hidden></p>
-    <a class="btn primary cta" href="#why/fixes">What would get more students on time?</a>
+    <a class="btn primary cta" id="open3d" href="ops/index.html" title="Every bus, the timeline and camera views"><svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg>Open the 3D view</a>
   </div>
 
   <div class="player">
@@ -430,48 +428,28 @@
       <ol class="pipeline" id="pipeline"></ol>
     </header>
 
-    <section class="mini" id="m-day">
-      <div class="prose">
-        <p class="step">Step 1 · Students</p>
-        <h2>Building a student's day</h2>
-        <p>Each simulated student gets a school, a major and a class year, then picks real Fall 2026 sections that fit them. WebReg will not let a student book two classes on different campuses too close together. The simulation uses the same rule. Try it.</p>
-      </div>
+    <section class="mini anim" id="m-day">
+      <h2 class="anim-title"><span class="anim-n">1</span>Building a student's day</h2>
       <div class="sim-card" id="ruleSim"></div>
     </section>
 
-    <section class="mini" id="m-trip">
-      <div class="prose">
-        <p class="step">Step 2 · One trip</p>
-        <h2>On time or late, one trip at a time</h2>
-        <p>Before every class a student compares walking with taking the bus and picks the faster. They plan to arrive 5 minutes early. A trip is <b>late</b> if they reach the classroom after the class starts. Nothing else counts. Below, 200 students make the same trip; each gets a different wait and a different ride.</p>
-      </div>
+    <section class="mini anim" id="m-trip">
+      <h2 class="anim-title"><span class="anim-n">2</span>On time or late, one trip at a time</h2>
       <div class="sim-card" id="tripSim"></div>
     </section>
 
-    <section class="mini" id="m-stop">
-      <div class="prose">
-        <p class="step">Step 3 · The stop</p>
-        <h2>When the bus is already full</h2>
-        <p>Students queue at the stop and board the first bus on a route that gets them there, if there is room. A bus holds 70. When it fills, the rest are left behind and wait for the next one. After 25 minutes, they give up and walk.</p>
-      </div>
+    <section class="mini anim" id="m-stop">
+      <h2 class="anim-title"><span class="anim-n">3</span>When the bus is already full</h2>
       <div class="sim-card" id="stopSim"></div>
     </section>
 
-    <section class="mini" id="m-dwell">
-      <div class="prose">
-        <p class="step">Step 4 · Boarding</p>
-        <h2>Every rider adds seconds</h2>
-        <p>A bus stays at a stop while doors open and close and people get on and off. The times come from the Transit Capacity and Quality of Service Manual. A crowded stop can hold a bus for minutes.</p>
-      </div>
+    <section class="mini anim" id="m-dwell">
+      <h2 class="anim-title"><span class="anim-n">4</span>Every rider adds seconds</h2>
       <div class="sim-card" id="dwellSim"></div>
     </section>
 
-    <section class="mini" id="m-bunch">
-      <div class="prose">
-        <p class="step">Step 5 · The route</p>
-        <h2>Why buses arrive in bunches</h2>
-        <p>A bus that falls behind finds more people waiting, so it stops longer and falls further behind. The bus after it finds fewer people and catches up. Drivers can wait at set stops to keep the spacing. Delay one bus and watch the loop with each rule.</p>
-      </div>
+    <section class="mini anim" id="m-bunch">
+      <h2 class="anim-title"><span class="anim-n">5</span>Why buses arrive in bunches</h2>
       <div class="sim-card" id="bunchSim"></div>
     </section>
 
@@ -499,9 +477,9 @@
 <script src="data/schedule_data.js?v=20261216a"></script>
 <script src="data/finals_data.js?v=20261216a"></script>
 <script src="data/compare_data.js?v=20261216a"></script>
-<script src="story.js?v=20261217d"></script>
+<script src="story.js?v=20261217e"></script>
 <script src="analysis.js?v=20261217a"></script>
-<script src="tabs.js?v=20261216a"></script>
+<script src="tabs.js?v=20261217a"></script>
 <script src="schedule.js?v=20261205j"></script>
 <script src="model.js?v=20261205j"></script>
 <script src="finals.js?v=20261209d"></script>

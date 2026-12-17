@@ -62,9 +62,8 @@ a { color: var(--served-deep); text-underline-offset: 3px; }
 .tally-note { font-family: var(--display); font-size: 16px; color: var(--ink-3); margin: 0; }
 .source { font-family: var(--display); font-size: 16px; color: var(--ink-2); margin: 12px 0 0; padding: 4px 12px; background: var(--served-light); border-radius: 999px; display: inline-block; }
 .ico { width: 1em; height: 1em; display: inline-block; vertical-align: -0.15em; flex: none; }
-.finding { font-family: var(--display); font-size: clamp(20px, 1.7vw, 25px); line-height: 1.15; font-weight: 600; color: var(--ink); margin: 12px 0 0; max-width: 17em; }
-.finding b { color: var(--late-text); font-weight: 700; }
-.cta { display: block; width: 100%; margin-top: 18px; text-align: center; text-decoration: none; font-size: 19px; padding: 11px 20px; }
+.cta { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; margin-top: 18px; text-decoration: none; font-size: 19px; padding: 11px 20px; }
+.cta .ico { width: 22px; height: 22px; }
 
 /* with the 3D view on, the 2D map is the minimap: big enough to read, clickable for the full 2D map */
 .map-wrap[data-mode="3d"] #map { inset: auto 20px 20px auto; width: clamp(230px, 25vw, 340px); height: clamp(190px, 31vh, 290px);
@@ -85,13 +84,7 @@ a { color: var(--served-deep); text-underline-offset: 3px; }
 .pill .ico { width: 20px; height: 20px; }
 .pill:active { transform: scale(0.97); }
 @media (hover: hover) and (pointer: fine) { .pill:hover { box-shadow: 0 0 0 2px var(--served), 0 6px 18px rgba(20,40,80,.16); } }
-/* "Open the 3D view": solid, top right of the map, where the eye goes after the card */
-.open3d { right: 20px; top: 20px; font-size: 19px; padding: 11px 20px; color: #fff; background: var(--ink);
-  box-shadow: 0 6px 20px rgba(20,40,80,.28); }
-.open3d .ico { width: 22px; height: 22px; }
-@media (hover: hover) and (pointer: fine) { .open3d:hover { background: var(--served-deep); box-shadow: 0 0 0 2px var(--served), 0 8px 22px rgba(20,40,80,.3); } }
 .back3d { right: 20px; top: 20px; }
-.map-wrap:not([data-mode="3d"]) .open3d { display: none; }
 
 .player { display: grid; grid-template-columns: auto auto 1fr; gap: 16px; align-items: center; padding: 10px clamp(16px, 4vw, 56px) 12px;
   background: var(--paper); border-top: 1px solid var(--rule); }
@@ -180,13 +173,11 @@ select { width: 100%; font-size: 17px; padding: 6px 8px; border: 1.5px solid var
   .chapter { grid-template-columns: 1fr; padding: 40px 0; }
   .hero-text { top: 12px; left: 12px; width: calc(100% - 24px); padding: 12px 16px 14px; }
   .hero h1 { font-size: 20px; }
-  .finding { font-size: 18px; }
   .clock { font-size: 52px; margin: 8px 0 0; }
   .tally { margin: 8px 0 0; } .tally dd { font-size: 28px; } .tally-note { display: none; }
   .cta { margin-top: 10px; font-size: 17px; padding: 8px 14px; }
   .map-wrap[data-mode="3d"] #map { right: 12px; bottom: 12px; width: 54vw; height: 46vw; min-width: 170px; min-height: 140px; }
   .mini-hint { right: 12px; bottom: calc(max(46vw, 140px) + 20px); font-size: 14px; padding: 3px 10px; }
-  .open3d { left: 12px; right: auto; top: auto; bottom: 12px; font-size: 16px; padding: 8px 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lab-result:not([hidden]) { animation: none; }
@@ -412,7 +403,7 @@ pre.cmd { background: var(--ink); color: #e8eef6; padding: 12px 16px; border-rad
 /* ---------------- the sub-tabs as a bus route: one stop per chapter, the line filled up to the stop you are at,
    and Fixes as the blue terminus */
 .subtabs { --n: 6; --at: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-  max-width: 980px; padding: 6px 0 2px; }
+  max-width: 980px; margin: 0 auto; padding: 6px 0 2px; }   /* centred on the page */
 .subtabs .rail { position: absolute; top: calc(6px + 21px - 3px); left: calc(100% / (2 * var(--n))); right: calc(100% / (2 * var(--n)));
   height: 6px; border-radius: 3px; background: var(--road); }
 .subtabs .fill { display: block; height: 100%; border-radius: 3px; background: var(--served);
@@ -454,3 +445,17 @@ pre.cmd { background: var(--ink); color: #e8eef6; padding: 12px 16px; border-rad
 #an-tsd .prose h2 { margin: 0; }
 #an-tsd .tsd-fig { min-height: 520px; }   /* holds the diagram's place while its data loads */
 #an-tsd .prose p { margin: 0; max-width: 44em; font-size: 18px; color: var(--ink-2); text-align: left; }
+
+/* every page header (kicker, title, intro and what sits under them) is on the page's centre line */
+.page-head { margin: 0 auto; text-align: center; }
+.page-head .lede { margin: 12px auto 0; max-width: 38em; text-align: center; }
+.page-head .kpis, .page-head .pipeline { text-align: left; }
+#view-why .subtabs { margin: 0 auto; }
+.cards { margin: 0 auto; }
+.anim-title { justify-content: center; }
+
+/* How it works: no explanations, each step is its title and its working animation, full width */
+.mini.anim { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 48px 0; }
+.anim-title { display: flex; align-items: center; gap: 14px; margin: 0; }
+.anim-n { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--ink); color: #fff; font-size: 22px; font-weight: 700; }

@@ -157,13 +157,13 @@ html.light .stats { border-radius: 6px; }
    camera buttons; a compact followed-bus card stays, with "Back to overview" */
 html.embed .top { display: none !important; }
 html.embed .fleet, html.embed .bottom, html.embed .help { display: none !important; }
-html.embed .track { top: 76px; right: 10px; left: auto; bottom: auto; width: 230px; height: auto; max-height: calc(100% - 176px); gap: 4px; padding: 8px 10px; }
+html.embed .track { top: 10px; right: 10px; left: auto; bottom: auto; width: 230px; height: auto; max-height: calc(100% - 110px); gap: 4px; padding: 8px 10px; }
 html.embed .track .inspect, html.embed .track .spark, html.embed .track .track-nav { display: none; }
 html.embed .track-head h2 { font-size: 16px; }
 html.embed .facts { font-size: 13px; }
 html.embed .stats { bottom: 10px; }
 @media (max-width: 520px) {
-  html.embed .track { width: 190px; top: 10px; max-height: calc(100% - 110px); }  /* on phones the page puts its 3D button at the bottom */
+  html.embed .track { width: 190px; }
   html.embed .facts dt:nth-of-type(n+3), html.embed .facts dd:nth-of-type(n+3) { display: none; }
 }
 html.embed .facts { grid-template-columns: auto auto; }
