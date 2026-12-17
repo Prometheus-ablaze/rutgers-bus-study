@@ -924,7 +924,12 @@ if (EMBED) addEventListener('message', ev => {
     const stop = m.stop ? stopObjs.findIndex(o => o.name === m.stop) : -1;
     if (m.kind === 'stop') lookAtStop(stop);
     else if (m.kind === 'crowd') lookAtStop(crowdStop(state.t));
-    else if (m.kind === 'fullbus') { const f = fullBusMoment(state.t, stop) || fullBusMoment(state.t); if (f) { placeBus(f.bus, state.t, 1); track(f.bus); } }
+    else if (m.kind === 'fullbus') {
+      // the page names a bus that is full now (or at its next stop); otherwise find one
+      const named = m.bus != null && fleet.find(x => x.v.id === m.bus);
+      const bus = named || (fullBusMoment(state.t, stop) || fullBusMoment(state.t) || {}).bus;
+      if (bus) { placeBus(bus, state.t, 1); track(bus); }
+    }
     else { release(true); setCam('overview'); }
   }
 });

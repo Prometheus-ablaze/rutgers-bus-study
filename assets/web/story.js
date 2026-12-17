@@ -310,13 +310,32 @@
   // story moments: the chapters' "in 3D" buttons and the opening scene. The worst stop-hour for students
   // left behind comes from the run's own results, so the scenes follow the data if the timetable changes.
   const OPEN_T = 13.75 * 3600; // 1:45 pm: the opening scene (ops.js START_T matches)
+  // the moments the "Watch" buttons open, all in the 3 pm rush
+  const RUSH_T = 15 * 3600 + 38 * 60, STOP_T = 15 * 3600 + 45 * 60;
+  // a bus that is full at time t, or fills at its next stop: first choice at the given stop, then anywhere
+  function fullBusAt(t, stopName) {
+    const rep = S.replay, by = {};
+    for (const e of rep.ev) (by[e[0]] = by[e[0]] || []).push(e);
+    const now = [], soon = [];
+    for (const [v, ev] of Object.entries(by)) {
+      let i = -1;
+      for (let k = 0; k < ev.length; k++) if (ev[k][2] <= t) i = k;
+      if (i < 0) continue;
+      const e = ev[i], n = ev[i + 1];
+      if (t > e[3] && (!n || n[2] - e[3] > 1800)) continue;          // out of service
+      if (e[4] >= 70) now.push({ v: +v, at: rep.stops[e[1]].name === stopName ? 0 : 1, load: e[4] });
+      else if (n && n[4] >= 70) soon.push({ v: +v, at: n[2] - t });
+    }
+    now.sort((a, b) => a.at - b.at);
+    soon.sort((a, b) => a.at - b.at);
+    return (now[0] || soon[0] || {}).v;
+  }
   function moment(kind) {
     const worst = S.baseline.worstPassups[0];
-    const peak = S.baseline.boardingsByHour.reduce((a, r) => (r.boardings > a.boardings ? r : a)).hour;
     if (kind === 'open') return { t: OPEN_T, focus: { kind: 'crowd' } };
-    if (kind === 'rush') return { t: peak * 3600 - 900, focus: { kind: 'overview' } };
-    if (kind === 'stop') return { t: worst.hour * 3600 - 600, focus: { kind: 'stop', stop: worst.stop } };
-    return { t: worst.hour * 3600 - 600, focus: { kind: 'fullbus', stop: worst.stop } };
+    if (kind === 'rush') return { t: RUSH_T, focus: { kind: 'overview' } };
+    if (kind === 'stop') return { t: STOP_T, focus: { kind: 'stop', stop: worst.stop } };
+    return { t: RUSH_T, focus: { kind: 'fullbus', stop: worst.stop, bus: fullBusAt(RUSH_T, worst.stop) } };
   }
   function playMoment(kind, autoplay = true) {
     const mo = moment(kind);
