@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="story.css?v=20261217d">
+<link rel="stylesheet" href="story.css?v=20261217f">
 </head>
 <body>
 
@@ -27,6 +27,12 @@
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5.5" width="4" height="13" rx="1" fill="currentColor"/><rect x="13.5" y="5.5" width="4" height="13" rx="1" fill="currentColor"/></symbol>
   <symbol id="i-touch" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 12.5V6a1.5 1.5 0 0 1 3 0v5.5m0-1a1.5 1.5 0 0 1 3 0v1m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.8a5 5 0 0 1-3.9-1.9l-2.6-3.3a1.5 1.5 0 0 1 2.3-1.9l1.9 2.1"/><path d="M7 6.2a4 4 0 0 1 8 0"/></g></symbol>
+  <symbol id="i-rush" viewBox="0 0 24 24"><path d="M3 21h18M5 21v-6M9.5 21V6M14 21v-9M18.5 21V4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-fullbus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M3 11h18"/></g><g fill="currentColor"><circle cx="7.5" cy="8" r="1.6"/><circle cx="12" cy="8" r="1.6"/><circle cx="16.5" cy="8" r="1.6"/><circle cx="7.5" cy="19.5" r="1.8"/><circle cx="16.5" cy="19.5" r="1.8"/></g></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2.5"/></g></symbol>
+  <symbol id="i-headway" viewBox="0 0 24 24"><path d="M2 12h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><g fill="currentColor"><rect x="3" y="8.5" width="4" height="7" rx="1.2"/><rect x="8" y="8.5" width="4" height="7" rx="1.2"/><rect x="17" y="8.5" width="4" height="7" rx="1.2"/></g></symbol>
+  <symbol id="i-tsd" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20L7 13L9 13L12 4"/><path d="M11 20L15 12L17 12L20 4"/></g></symbol>
+  <symbol id="i-fix" viewBox="0 0 24 24"><path d="M14.5 4.2a5 5 0 0 0-5.9 6.6L3.5 15.9a2.1 2.1 0 0 0 3 3l5.1-5.1a5 5 0 0 0 6.6-5.9l-3 3-2.6-.6-.6-2.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
 </svg>
@@ -77,13 +83,14 @@
       <h1>Why are trips late</h1>
       <p class="lede" id="whyLede"></p>
     </header>
-    <div class="subbar"><div class="subtabs" role="tablist" aria-label="Analysis">
-      <button role="tab" id="tab-rush" aria-controls="an-rush" data-sub="rush">The rush</button>
-      <button role="tab" id="tab-full" aria-controls="an-full" data-sub="full">Full buses</button>
-      <button role="tab" id="tab-made" aria-controls="an-made" data-sub="made">Where the minutes go</button>
-      <button role="tab" id="tab-headway" aria-controls="an-headway" data-sub="headway">Headway variation</button>
-      <button role="tab" id="tab-tsd" aria-controls="an-tsd" data-sub="tsd">Time–distance</button>
-      <button role="tab" id="tab-fixes" aria-controls="an-fixes" data-sub="fixes">Fixes</button>
+    <div class="subbar"><div class="subtabs" role="tablist" aria-label="Why trips are late, stop by stop">
+      <span class="rail" aria-hidden="true"><span class="fill"></span></span>
+      <button role="tab" id="tab-rush" aria-controls="an-rush" data-sub="rush"><span class="stop"><svg class="ico" aria-hidden="true"><use href="#i-rush"/></svg></span><span class="lbl">The rush</span></button>
+      <button role="tab" id="tab-full" aria-controls="an-full" data-sub="full"><span class="stop"><svg class="ico" aria-hidden="true"><use href="#i-fullbus"/></svg></span><span class="lbl">Full buses</span></button>
+      <button role="tab" id="tab-made" aria-controls="an-made" data-sub="made"><span class="stop"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg></span><span class="lbl">Where the minutes go</span></button>
+      <button role="tab" id="tab-headway" aria-controls="an-headway" data-sub="headway"><span class="stop"><svg class="ico" aria-hidden="true"><use href="#i-headway"/></svg></span><span class="lbl">Headway variation</span></button>
+      <button role="tab" id="tab-tsd" aria-controls="an-tsd" data-sub="tsd"><span class="stop"><svg class="ico" aria-hidden="true"><use href="#i-tsd"/></svg></span><span class="lbl">Time–distance</span></button>
+      <button role="tab" id="tab-fixes" aria-controls="an-fixes" data-sub="fixes"><span class="stop"><svg class="ico" aria-hidden="true"><use href="#i-fix"/></svg></span><span class="lbl">Fixes</span></button>
     </div></div>
 
     <section class="panel chapter" id="an-rush" role="tabpanel" aria-labelledby="tab-rush" hidden>
@@ -110,8 +117,10 @@
         <p id="madeText"></p>
         <button class="btn watch" type="button" data-moment="fullbus"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>Watch a full bus</button>
       </div>
-      <figure><svg id="chartMade" class="chart"></svg><figcaption>Average minutes late, for students who arrive late</figcaption></figure>
-      <figure class="wide"><svg id="chartSeg" class="chart"></svg><figcaption>Share of class trips that arrive late, by kind of trip</figcaption></figure>
+      <div class="made-charts">
+        <figure><svg id="chartMade" class="chart"></svg><figcaption>Average minutes late, for students who arrive late</figcaption></figure>
+        <figure><svg id="chartSeg" class="chart"></svg><figcaption>Share of class trips that arrive late, by kind of trip</figcaption></figure>
+      </div>
     </section>
 
     <section class="panel chapter" id="an-headway" role="tabpanel" aria-labelledby="tab-headway" hidden>
@@ -490,8 +499,8 @@
 <script src="data/schedule_data.js?v=20261216a"></script>
 <script src="data/finals_data.js?v=20261216a"></script>
 <script src="data/compare_data.js?v=20261216a"></script>
-<script src="story.js?v=20261217b"></script>
-<script src="analysis.js?v=20261216a"></script>
+<script src="story.js?v=20261217d"></script>
+<script src="analysis.js?v=20261217a"></script>
 <script src="tabs.js?v=20261216a"></script>
 <script src="schedule.js?v=20261205j"></script>
 <script src="model.js?v=20261205j"></script>

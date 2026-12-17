@@ -420,18 +420,21 @@
   }
   function hbars(id, rows, color, opts) {
     const o = Object.assign({ labelW: 220, rowH: 34, valueFmt: fmt }, opts || {});
-    const { el, W } = chartBox(id, rows.length * o.rowH + 8);
+    // when the labels would take more than half the width (phones), each label goes above its bar
+    const stack = o.labelW > ($(id).clientWidth || 600) * 0.62, lh = stack ? 22 : 0, rh = o.rowH + lh;
+    const { el, W } = chartBox(id, rows.length * rh + 8);
     const max = o.max || Math.max(...rows.map(r => r.v));
-    const x0 = o.labelW, span = W - x0 - 70;
+    const x0 = stack ? 0 : o.labelW, span = W - x0 - 70;
     rows.forEach((r, i) => {
-      const y = i * o.rowH + 6, bh = o.rowH - 12;
-      const lt = svg('text', { x: x0 - 10, y: y + bh / 2 + 5, 'text-anchor': 'end' }, el); lt.textContent = r.label;
+      const y = i * rh + 6 + lh, bh = o.rowH - 12;
+      const lt = stack ? svg('text', { x: 0, y: y - 6 }, el) : svg('text', { x: x0 - 10, y: y + bh / 2 + 5, 'text-anchor': 'end' }, el);
+      lt.textContent = r.label;
       const w = Math.max(2, r.v / max * span);
       const bar = svg('path', { d: barPath(x0, y, w, bh, 'h'), fill: r.color || color }, el);
       title(bar, `${r.label}: ${o.valueFmt(r.v)}`);
       const vt = svg('text', { x: x0 + w + 8, y: y + bh / 2 + 5, class: 'value' }, el); vt.textContent = o.valueFmt(r.v);
     });
-    svg('line', { x1: x0, x2: x0, y1: 0, y2: rows.length * o.rowH + 4, class: 'baseline', 'stroke-width': 1 }, el);
+    if (!stack) svg('line', { x1: x0, x2: x0, y1: 0, y2: rows.length * rh + 4, class: 'baseline', 'stroke-width': 1 }, el);
   }
 
   function drawWaves() {
@@ -472,10 +475,10 @@
       cap && { label: 'If buses never filled up', v: cap.classes.meanLatenessMin, color: '#f09a6b' },
       perf && { label: '…and always kept to time', v: perf.classes.meanLatenessMin, color: '#f6c3a4' },
     ].filter(Boolean);
-    hbars('chartMade', rows, '#e8590c', { labelW: 200, valueFmt: v => v.toFixed(1) + ' min' });
+    hbars('chartMade', rows, '#e8590c', { labelW: 440, valueFmt: v => v.toFixed(1) + ' min' });
     const segs = Object.entries(B.classes.bySegment).map(([k, v]) => ({ label: k.replace('other campus', 'to another campus').replace('same campus', 'on the same campus').replace('gap <=35 min', '35 min or less between classes').replace('gap 36-60 min', '36–60 min between').replace('gap >60 min', 'over an hour between'), v: v.lateShare, n: v.trips }))
       .sort((a, b) => b.v - a.v);
-    hbars('chartSeg', segs.map(s => ({ label: `${s.label} (${fmt(s.n)} trips)`, v: s.v })), '#e8590c', { labelW: 400, valueFmt: pct, max: 1 });
+    hbars('chartSeg', segs.map(s => ({ label: `${s.label} (${fmt(s.n)} trips)`, v: s.v })), '#e8590c', { labelW: 440, valueFmt: pct, max: 1 });
     const cross = B.classes.bySegment['other campus, gap <=35 min'];
     $('madeText').innerHTML = `${pct(B.classes.lateShare)} of trips to class arrive late in this model, by ${B.classes.meanLatenessMin.toFixed(0)} minutes on average. ` +
       (cap ? `Give every bus unlimited room and the average falls to ${cap.classes.meanLatenessMin.toFixed(0)} minutes: crowding is most of the delay. ` : '') +
@@ -647,7 +650,7 @@
     const cap = SC.diag_unlimited_capacity, b = B.classes, p = Math.round(b.lateShare * 100);
     $('finding').innerHTML = `<b>${p}%</b> of trips to class arrive late, by ${b.meanLatenessMin.toFixed(0)} minutes on average.` +
       (cap && cap.classes.meanLatenessMin < b.meanLatenessMin / 2 ? ' Most of that comes from full buses.' : '');
-    $('whyLede').textContent = `In the simulated Wednesday ${p}% of trips to class arrive late. Each tab below looks at one part of why, and the last one at what would help.`;
+    $('whyLede').textContent = `In the simulated Wednesday ${p}% of trips to class arrive late. Follow the line: each stop looks at one reason why, and the last one at what would help.`;
   }
   const back = /^(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get('t') || '');
   if (back) {

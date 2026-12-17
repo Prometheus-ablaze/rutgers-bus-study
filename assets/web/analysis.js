@@ -28,13 +28,15 @@
   let sub = null;
   function select(s) {
     sub = SUBS.includes(s) ? s : 'rush';
-    for (const t of tabs) {
-      const on = t.dataset.sub === sub;
+    const at = tabs.findIndex(t => t.dataset.sub === sub), bar = tabs[0].parentElement;
+    tabs.forEach((t, i) => {
+      const on = i === at;
       t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1;
+      t.classList.toggle('passed', i < at);        // stops already passed on the route line
       $(t.getAttribute('aria-controls')).hidden = !on;
-      // on a narrow screen the bar scrolls sideways: bring the chosen tab into it
-      if (on) { const bar = t.parentElement; bar.scrollLeft = t.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2; }
-    }
+    });
+    bar.style.setProperty('--at', at);             // the line fills up to the chosen stop
+    bar.dataset.label = tabs[at].textContent;      // phones show only this stop's name
     draw();
   }
   function draw() {
@@ -44,16 +46,31 @@
     else if (window.RUStory) window.RUStory.drawCharts();
   }
   tabs.forEach((t, i) => {
-    t.addEventListener('click', () => window.RUTabs.go('why', t.dataset.sub));
+    t.addEventListener('click', () => { window.RUTabs.go('why', t.dataset.sub); toChart(); });
     t.addEventListener('keydown', e => {
       const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
       if (!d) return;
       e.preventDefault();
       const n = tabs[(i + d + tabs.length) % tabs.length];
-      n.focus(); window.RUTabs.go('why', n.dataset.sub);
+      n.focus(); window.RUTabs.go('why', n.dataset.sub); toChart();
     });
   });
-  document.addEventListener('viewshown', e => { if (e.detail.view === 'why') select(e.detail.sub); });
+  // a chosen chapter starts right under the tab bar, so its chart is on screen at once
+  // (the time-distance diagram also does when its link is opened directly)
+  let scrollAgain = false;   // the diagram's data may still be loading: scroll once more when it is drawn
+  function toChart(retry = true) {
+    scrollAgain = retry && sub === 'tsd';
+    const panel = $('an-' + sub), bar = document.querySelector('.subbar');
+    if (!panel || !bar) return;
+    const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 57;
+    const y = panel.getBoundingClientRect().top + scrollY - nav - bar.offsetHeight;
+    scrollTo(0, Math.max(0, y));   // a jump, not a glide: tabs are switched often
+  }
+  document.addEventListener('viewshown', e => {
+    if (e.detail.view !== 'why') return;
+    select(e.detail.sub);
+    if (sub === 'tsd' && !e.detail.subOnly) requestAnimationFrame(() => toChart());
+  });
   document.querySelectorAll('.watch[data-moment]').forEach(b => b.addEventListener('click', () => window.RUStory.watch(b.dataset.moment)));
   let rz;
   addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(draw, 120); });
@@ -268,9 +285,8 @@
     });
     $('tsdCap').textContent = `Each line is one bus on one trip round route ${tsdRoute}: up is further along the route, across is time. ` +
       `${D.realBuses} real buses ran ${D.real.length} trips that day; the simulation used ${D.simBuses} buses for ${D.sim.length}.`;
-    $('tsdText').innerHTML = `This is how transit planners see a whole route at once. Lines close together are buses running in a pack; ` +
-      `a flat stretch is a bus standing at a stop; a wide gap is a long wait for whoever is at the stop. ` +
-      `Drag the slider to follow one bus through the day, in the real data and in the simulation.`;
+    if (scrollAgain) { scrollAgain = false; requestAnimationFrame(() => toChart(false)); }
+    $('tsdText').textContent = 'Each line is one bus. Lines bunched together are buses running in a pack; a flat stretch is a bus waiting at a stop.';
   }
 
   /* ---------------------------------------------------------------- How I built it: still the illustration when motion is reduced */
