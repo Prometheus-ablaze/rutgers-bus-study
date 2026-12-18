@@ -1,0 +1,14 @@
+Copyright (c) 2026 Amlan Parhi. All rights reserved.
+
+This repository and the website built from it (https://rutgers-bus-study.vercel.app),
+including the code, the simulation, the data it produces, the text, charts, drawings
+and the 3D view, are the property of Amlan Parhi.
+
+No licence is granted. You may view the code and the site, but you may not copy,
+modify, publish, distribute, sublicense or sell any part of them, in whole or in part,
+without written permission from the copyright holder.
+
+Third-party data used here (the TripShot timetable, the Rutgers Schedule of Classes,
+GTFS and Transitland feeds, Rutgers enrollment figures, map data and similar sources)
+remains the property of its owners and is subject to their own terms. This notice
+claims no rights over it.

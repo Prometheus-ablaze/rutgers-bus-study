@@ -16,16 +16,8 @@ const RUSim = require('../core/engine.js');
 const FIN = require(P.bundles('rutgers_data_finals.js'));
 const REG = require(P.bundles('rutgers_data.js'));
 
-// Finals-day behaviour. All ASSUMPTIONS, listed on the Finals tab.
-const FINALS_CFG = {
-  seed: 1,
-  record: { timeline: true },
-  demand: {
-    attendance: 0.97,          // ASSUMPTION: almost nobody skips a final
-    arriveBufferMin: 10,       // ASSUMPTION: students aim to be 10 minutes early for an exam (5 for a class)
-    otherRiders: 0.10,         // ASSUMPTION: same share of non-exam trips (library, dining) as on a class day
-  },
-};
+// Finals-day behaviour (all ASSUMPTIONS, listed on the Finals tab) lives in engine/core/finals_config.js
+const FINALS_CFG = Object.assign({ seed: 1, record: { timeline: true } }, require('../core/finals_config.js'));
 const pick = x => ({
   demand: x.demand, riders: x.riders, classes: x.classes, service: x.service, routes: x.routes,
   stops: x.stops, worstPassups: x.worstPassups, boardingsByHour: x.boardingsByHour,
@@ -48,6 +40,21 @@ const outDir = P.runs();
 const nf = stopEventsCsv(f, path.join(outDir, 'sim_stop_events_finals.csv'), FIN.network.date);
 const ng = stopEventsCsv(g, path.join(outDir, 'sim_stop_events_regular.csv'), REG.network.date);
 
+// many-seed ranges of the exam day's headline figures (runs/batch/finals/finals/, from engine/analysis/run_batch.js),
+// with the class day's for contrast (runs/batch/scenarios/baseline/)
+function batchRanges() {
+  const read = (...parts) => { const d = P.runs('batch', ...parts); if (!fs.existsSync(d)) return null;
+    const xs = fs.readdirSync(d).filter(f => /^s\d+\.json$/.test(f)).map(f => JSON.parse(fs.readFileSync(path.join(d, f)))); return xs.length ? xs : null; };
+  const q = (xs, p) => { const s = xs.slice().sort((a, b) => a - b), h = (s.length - 1) * p, lo = Math.floor(h); return s[lo] + (h - lo) * (s[Math.min(lo + 1, s.length - 1)] - s[lo]); };
+  const band = xs => ({ mid: q(xs, 0.5), lo: q(xs, 0.05), hi: q(xs, 0.95) });
+  const get = (o, k) => k.split('.').reduce((a, x) => (a == null ? a : a[x]), o);
+  const KEYS = ['classes.tripsToClass', 'classes.lateShare', 'classes.meanLatenessMin', 'riders.boardings', 'riders.meanWaitMin', 'riders.passups',
+    'riders.abandonedToWalk', 'service.otpOnTime', 'service.vehicleHours', 'classes.byKind.fromHome.lateShare', 'classes.byKind.betweenClasses.lateShare'];
+  const fig = xs => xs && Object.assign({ seeds: xs.length }, Object.fromEntries(KEYS.map(k => [k, band(xs.map(x => get(x, k)))])));
+  const fr = fig(read('finals', 'finals')), rg = fig(read('scenarios', 'baseline'));
+  return fr && rg ? { finals: fr, regular: rg } : null;
+}
+
 // exam (or class) starts per 10 minutes, 5 am to 4 am, for both days
 const starts10 = D => {
   const a = Array(23 * 6).fill(0);
@@ -58,7 +65,8 @@ const tl = f.timeline;
 const out = {
   built: new Date().toISOString(),
   date: FIN.network.date, regularDate: REG.network.date,
-  config: { attendance: 0.97, arriveBufferMin: 10, otherRiders: 0.10 },
+  config: FINALS_CFG.demand,
+  batch: batchRanges(),
   buildStats: FIN.meta.stats, gtfs: FIN.meta.params.gtfs_zip,
   finals: pick(f), regular: pick(g),
   starts10: { finals: starts10(FIN), regular: starts10(REG) },

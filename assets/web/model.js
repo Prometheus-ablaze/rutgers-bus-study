@@ -70,7 +70,7 @@
     const steps = [
       ['m-bunch', 'The route', 'Running times vary; delays spread; drivers may wait'],
       ['m-day', 'Students', 'Real sections, majors and years; a home in a hall, off campus or a commuter lot'],
-      ['m-trip', 'Each trip', 'Walk or bus, whichever is faster; aim to arrive 5 minutes early'],
+      ['m-trip', 'Each trip', 'Walk or bus, whichever is faster; aim to arrive about 5 minutes early'],
       ['m-stop', 'The stop', 'Queue, board if there is room, else wait or walk'],
       ['m-dwell', 'Boarding', 'Seconds per rider keep the bus at the stop'],
     ];
@@ -143,7 +143,7 @@
         ${slider('tHead', 'A bus every', 3, 20, 1, 8, ' min')}
         ${slider('tRide', 'Ride', 3, 25, 1, 10, ' min')}
         ${slider('tEgress', 'Walk from the stop to class', 1, 10, 1, 4, ' min')}
-        ${slider('tFull', 'Chance a bus is too full to board', 0, 80, 5, 20, '%')}
+        ${slider('tFull', 'Chance a bus is too full to board', 0, 80, 5, 5, '%')}
         ${slider('tWalk', 'Walking the whole way takes', 10, 70, 1, 40, ' min')}
       </div>
       <svg id="tripSvg" class="chart"></svg>
@@ -395,7 +395,7 @@
       <canvas id="bunchCv" aria-label="Animated loop route with six buses"></canvas>
       <div class="readout" id="bunchRead" aria-live="off"></div>
       <div class="actions"><button class="btn primary" id="bDelay" type="button">Delay one bus by 2 minutes</button><button class="btn" id="bReset" type="button">Reset</button>${seg('bSpeed', [['60', 'Slow'], ['180', 'Fast']], '180')}</div>
-      <p class="note">Six buses on a 30-minute loop with 12 stops; two are timepoints (squares) where drivers may wait. Running time between stops varies by 10%, as in the simulation. "Spread" is how uneven the gaps are: 0 is perfectly even; the busiest real routes in the simulation sit around 0.7.</p>`;
+      <p class="note">Six buses on a 30-minute loop with 12 stops; two are timepoints (squares) where drivers may wait. Running time between stops varies by 10% here, to keep the toy readable; the full simulation uses the variation measured on the real buses (24% stop to stop, 9% per trip). "Spread" is how uneven the gaps are: 0 is perfectly even; at midday the busy real routes sit between about 0.6 and 0.9.</p>`;
     const NB = 6, NS_ = 12, RUN = 1800, TP = [0, 6];
     let rule = 'none', speed = 180, st, seedB = 3;
     const rng = () => { seedB = (seedB * 16807) % 2147483647; return seedB / 2147483647; };
@@ -541,21 +541,22 @@
     const rows = [
       ['Timetable', 'Every weekday trip on 10 routes, 9 Dec 2026', 'TripShot GTFS', 1],
       ['Students', '46,934, split by school using Fall 2023 headcounts', 'Rutgers by the numbers; Institutional Profile 2024', 1],
+      ['Who rides', '25% of students walk and ride the bus; the rest drive and are left out', 'Fitted so the simulated buses are full as often as the real ones (TripShot, 7 and 9 Dec 2026)', 2],
       ['Classes', 'Real Fall 2026 sections that fit major, year and restrictions', 'Schedule of Classes API', 1],
       ['Travel rule', '40 min between campuses; 30 for College Ave–Downtown and Busch–Livingston', 'WebReg rule (Registrar FAQ)', 1],
       ['Residents', '16,000 in real halls, more often on their home campus (×3)', 'Residence Life; the ×3 is assumed', 0],
       ['Attendance', '80% of class meetings', 'Assumed', 0],
-      ['Other riders', '+10% of trips not going to class (dining, staff)', 'Assumed', 0],
-      ['Aim to arrive', '5 minutes before class', 'Assumed', 0],
+      ['Other riders', 'Trips not going to class (dining, staff): about 40% on top of the riding students\' class trips', 'Assumed', 0],
+      ['Aim to arrive', '5 minutes before class on average; each student has their own margin (spread 0.8)', 'Assumed', 0],
       ['Walking', '1.3 m/s, paths 1.3× straight-line distance', 'Highway Capacity Manual; campus typical', 1],
       ['Bus size', '70 riders, crowded', 'Assumed (about 40 seated)', 0],
       ['Boarding time', '4 s doors + 2.5 s per boarding, 1.5 s per alighting', 'Transit Capacity and Quality of Service Manual', 1],
-      ['Running time', '6% day-to-day and 10% stop-to-stop variation', 'Assumed until the bus-position logs calibrate it', 0],
+      ['Running time', 'Timetable times on average; 9% trip-to-trip and 24% stop-to-stop variation', 'Variation measured from TripShot bus positions, 7–10 Dec 2026; averages from the timetable', 1],
       ['Giving up', 'Walk after 25 minutes at a stop', 'Assumed', 0],
       ['Driver waiting', 'Not before timetable at timepoints (today\'s rule)', 'GTFS timepoints', 1],
     ];
     $('paramTable').innerHTML = '<thead><tr><th class="txt">Part</th><th class="txt">Value in the model</th><th class="txt">From</th><th></th></tr></thead><tbody>' +
-      rows.map(([a, b, c, s]) => `<tr><td class="txt"><b>${a}</b></td><td class="txt">${b}</td><td class="txt">${c}</td><td><span class="tag ${s ? 'src' : 'asm'}">${s ? 'sourced' : 'assumed'}</span></td></tr>`).join('') + '</tbody>';
+      rows.map(([a, b, c, s]) => `<tr><td class="txt"><b>${a}</b></td><td class="txt">${b}</td><td class="txt">${c}</td><td><span class="tag ${['asm', 'src', 'cal'][s]}">${['assumed', 'sourced', 'fitted to data'][s]}</span></td></tr>`).join('') + '</tbody>';
   }
 
   let redraw = [];

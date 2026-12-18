@@ -44,3 +44,7 @@ More: [engine/docs/guides/simulator.md](engine/docs/guides/simulator.md) (the si
 ## Secrets
 
 `.env` (copy `.env.example`) holds the Transitland API key and the real-time logger's address and token. It is git-ignored; never commit or share it.
+
+## Licence
+
+Copyright (c) 2026 Amlan Parhi. All rights reserved. No licence is granted to copy, change or reuse this work; see [LICENSE](LICENSE). Third-party data stays under its owners' terms.

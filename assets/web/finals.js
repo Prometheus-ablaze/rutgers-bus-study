@@ -34,6 +34,14 @@
     tip.style.left = Math.max(0, x) + 'px'; tip.style.top = (evt.clientY - r.top - 40) + 'px';
   }
   const fin = F.finals, reg = F.regular, ex = F.buildStats.exams;
+  /* Ranges over many simulated days (F.batch, from engine/analysis/run_batch.js): mid = median day, lo/hi = middle 90%.
+     Counts round to 2 significant figures and shares to whole percents: the model can't tell finer apart. */
+  const FB = F.batch && F.batch.finals, RB = F.batch && F.batch.regular, nSeeds = FB ? FB.seeds : 1;
+  const sig2 = n => { const a = Math.abs(n); if (a < 100) return Math.round(n); const p = 10 ** (Math.floor(Math.log10(a)) - 1); return Math.round(n / p) * p; };
+  const approx = n => sig2(n).toLocaleString('en-US');
+  const pct0 = x => Math.round(100 * x) + '%';
+  const mid = (b, k, v) => (b && b[k] ? b[k].mid : v);
+  const rng = (b, k, f) => { if (!b || !b[k]) return ''; const lo = f(b[k].lo), hi = f(b[k].hi); return lo === hi ? '' : `${lo}–${hi}`; };
 
   /* ---------------------------------------------------------------- head */
   function head() {
@@ -42,12 +50,12 @@
       `then lines both simulations up against the real bus positions the logger is collecting.`;
     const k = [
       [fmt(ex.students_with_exam), 'students with an exam on 15 Dec'],
-      [fmt(fin.classes.tripsToClass), 'trips to an exam (97% attend)'],
-      [pct(fin.classes.lateShare), `arrive late (class day: ${pct(reg.classes.lateShare)})`],
-      [fmt(fin.riders.boardings), `bus boardings (class day: ${fmt(reg.riders.boardings)})`],
-      [fmt(fin.riders.passups), `left behind by a full bus (class day: ${fmt(reg.riders.passups)})`],
+      [approx(mid(FB, 'classes.tripsToClass', fin.classes.tripsToClass)), 'trips to an exam (97% attend)'],
+      [pct0(mid(FB, 'classes.lateShare', fin.classes.lateShare)), `arrive late (class day: ${pct0(mid(RB, 'classes.lateShare', reg.classes.lateShare))})`, rng(FB, 'classes.lateShare', x => Math.round(100 * x)) && rng(FB, 'classes.lateShare', x => Math.round(100 * x)) + '%'],
+      [approx(mid(FB, 'riders.boardings', fin.riders.boardings)), `bus boardings (class day: ${approx(mid(RB, 'riders.boardings', reg.riders.boardings))})`, rng(FB, 'riders.boardings', approx)],
+      [approx(mid(FB, 'riders.passups', fin.riders.passups)), `left behind by a full bus (class day: ${approx(mid(RB, 'riders.passups', reg.riders.passups))})`, rng(FB, 'riders.passups', approx)],
     ];
-    $('finKpis').innerHTML = k.map(([v, t]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
+    $('finKpis').innerHTML = k.map(([v, t, r]) => `<div><dt>${t}${r ? `; ${nSeeds} simulated days: ${r}` : ''}</dt><dd>${v}</dd></div>`).join('');
   }
 
   /* ---------------------------------------------------------------- class bells vs exam bells */
@@ -110,23 +118,30 @@
   }
   function dayText() {
     const seg = fin.classes.bySegment || {}, home = seg['from home'];
-    $('finDayText').textContent = `With fewer than half the trips of a class day, the buses are much less crowded: ${fmt(fin.riders.passups)} times a student was left behind by a full bus, ` +
-      `against ${fmt(reg.riders.passups)}. Still, ${pct(fin.classes.lateShare)} of exam trips arrive after the start. ` +
-      (home ? `Nearly all exam trips start from home, and ${pct(home.lateShare)} of those are late: students in the model leave on a tight plan and do not learn from earlier days. ` : '') +
+    const homeShare = mid(FB, 'classes.byKind.fromHome.lateShare', home && home.lateShare);
+    $('finDayText').textContent = `With fewer than half the trips of a class day, the buses are much less crowded: about ${approx(mid(FB, 'riders.passups', fin.riders.passups))} times a student was left behind by a full bus, ` +
+      `against about ${approx(mid(RB, 'riders.passups', reg.riders.passups))}. Still, about ${pct0(mid(FB, 'classes.lateShare', fin.classes.lateShare))} of exam trips arrive after the start` +
+      (FB ? ` (${rng(FB, 'classes.lateShare', x => Math.round(100 * x))}% across ${nSeeds} simulated days)` : '') + '. ' +
+      (homeShare != null ? `Nearly all exam trips start from home, and ${pct0(homeShare)} of those are late, although students aim to be 10 minutes early on average: they time their walk to one scheduled bus and do not learn from earlier days. ` : '') +
       `Real students probably leave earlier for a final, so treat this as an upper bound until the real data is in.`;
+    // each cell: the median simulated day, and under it the middle 90% of days
+    const one = v => v.toFixed(0);
     const rows = [
-      ['Trips to a class or exam', reg.classes.tripsToClass, fin.classes.tripsToClass, fmt],
-      ['Arrive late', reg.classes.lateShare, fin.classes.lateShare, pct],
-      ['Minutes late, if late', reg.classes.meanLatenessMin, fin.classes.meanLatenessMin, v => v.toFixed(1)],
-      ['Bus boardings', reg.riders.boardings, fin.riders.boardings, fmt],
-      ['Average wait at a stop (min)', reg.riders.meanWaitMin, fin.riders.meanWaitMin, v => v.toFixed(1)],
-      ['Left behind by a full bus', reg.riders.passups, fin.riders.passups, fmt],
-      ['Gave up and walked', reg.riders.abandonedToWalk, fin.riders.abandonedToWalk, fmt],
-      ['Buses on time at timepoints', reg.service.otpAtTimepoints.onTime, fin.service.otpAtTimepoints.onTime, pct],
-      ['Bus-hours', reg.service.vehicleHours, fin.service.vehicleHours, fmt],
-    ];
-    $('finTable').innerHTML = `<thead><tr><th class="txt">Simulated</th><th>Class day, ${dayName(F.regularDate)}</th><th>Exam day, ${dayName(F.date)}</th></tr></thead><tbody>` +
-      rows.map(([n, a, b, f]) => `<tr><td class="txt">${n}</td><td>${f(a)}</td><td><b>${f(b)}</b></td></tr>`).join('') + '</tbody>';
+      ['Trips to a class or exam', 'classes.tripsToClass', reg.classes.tripsToClass, fin.classes.tripsToClass, approx],
+      ['Arrive late', 'classes.lateShare', reg.classes.lateShare, fin.classes.lateShare, pct0],
+      ['…of trips from home', 'classes.byKind.fromHome.lateShare', null, null, pct0],
+      ['…of trips between classes', 'classes.byKind.betweenClasses.lateShare', null, null, pct0],
+      ['Minutes late, if late', 'classes.meanLatenessMin', reg.classes.meanLatenessMin, fin.classes.meanLatenessMin, one],
+      ['Bus boardings', 'riders.boardings', reg.riders.boardings, fin.riders.boardings, approx],
+      ['Average wait at a stop (min)', 'riders.meanWaitMin', reg.riders.meanWaitMin, fin.riders.meanWaitMin, one],
+      ['Left behind by a full bus', 'riders.passups', reg.riders.passups, fin.riders.passups, approx],
+      ['Gave up and walked', 'riders.abandonedToWalk', reg.riders.abandonedToWalk, fin.riders.abandonedToWalk, approx],
+      ['Buses on time at timepoints', 'service.otpOnTime', reg.service.otpAtTimepoints.onTime, fin.service.otpAtTimepoints.onTime, pct0],
+      ['Bus-hours', 'service.vehicleHours', reg.service.vehicleHours, fin.service.vehicleHours, fmt],
+    ].filter(r => r[2] != null || (FB && FB[r[1]]));
+    const cell = (b, k, v, f) => { const m = mid(b, k, v); if (m == null) return ''; const r = rng(b, k, f); return `${f(m)}${r ? `<span class="range">${r}</span>` : ''}`; };
+    $('finTable').innerHTML = `<thead><tr><th class="txt">Simulated${FB ? `: median of ${nSeeds} days, middle 90% below` : ''}</th><th>Class day, ${dayName(F.regularDate)}</th><th>Exam day, ${dayName(F.date)}</th></tr></thead><tbody>` +
+      rows.map(([n, k, a, b, f]) => `<tr><td class="txt">${n}</td><td>${cell(RB, k, a, f)}</td><td><b>${cell(FB, k, b, f)}</b></td></tr>`).join('') + '</tbody>';
   }
 
   /* ---------------------------------------------------------------- real vs simulated */
@@ -266,7 +281,7 @@
       ['Clashing exams', `${fmt(ex.conflict_moved)} were moved to a make-up time (the later one is dropped)`, 0],
       ['No dated exam', '"By arrangement", project, or no final: the student has no trip for it', 1],
       ['Attendance', '97% of exams', 0],
-      ['Arrival aim', '10 minutes before the exam (5 before a class)', 0],
+      ['Arrival aim', '10 minutes before the exam on average (5 before a class), each student with their own margin', 0],
       ['Other riders', '+10% of trips not going to an exam (library, dining, staff)', 0],
       ['Timetable', `TripShot GTFS for 15 Dec (${F.gtfs}): the regular Tuesday service`, 1],
       ['Everything else', 'As on the class day: homes, walking, bus size, boarding times, driver rules', 1],

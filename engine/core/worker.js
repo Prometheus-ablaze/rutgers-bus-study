@@ -23,7 +23,10 @@ function buildConfig(msg) {
     cfg.network.headwayScale = Object.assign({}, cfg.network.headwayScale || {}, hs);
   }
   if (L.passingMin) { const x = L.passingMin; (cfg.demand = cfg.demand || {}).classTransform = (s, e) => [s + x, e]; }
-  if (L.attendance && L.attendance < 100) (cfg.demand = cfg.demand || {}).attendance = L.attendance / 100;
+  // the sliders start at the model's own values (attendance 80%, bus users 25%); a moved slider overrides the preset
+  const DD = RUSim.DEFAULTS.demand;
+  if (L.attendance && L.attendance / 100 !== DD.attendance) (cfg.demand = cfg.demand || {}).attendance = L.attendance / 100;
+  if (L.busUsers && L.busUsers / 100 !== DD.busUserShare) (cfg.demand = cfg.demand || {}).busUserShare = L.busUsers / 100;
   cfg.seed = 1;
   if (msg.timeline) cfg.record = { timeline: true };
   return cfg;

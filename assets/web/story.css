@@ -60,6 +60,9 @@ a { color: var(--served-deep); text-underline-offset: 3px; }
 .tally .late dt, .tally .late dd { color: var(--late-text); }
 .tally .ico { width: 20px; height: 20px; }
 .tally-note { font-family: var(--display); font-size: 16px; color: var(--ink-3); margin: 0; }
+.hero-sub { font-family: var(--display); font-size: 16px; line-height: 1.35; color: var(--ink-2); margin: 4px 0 8px; text-align: left; }
+.hero-link { display: inline-block; margin: 10px 0 0 14px; font-family: var(--display); font-size: 17px; font-weight: 600; color: var(--served-deep); text-decoration: none; }
+@media (hover: hover) and (pointer: fine) { .hero-link:hover { text-decoration: underline; } }
 .source { font-family: var(--display); font-size: 16px; color: var(--ink-2); margin: 12px 0 0; padding: 4px 12px; background: var(--served-light); border-radius: 999px; display: inline-block; }
 .ico { width: 1em; height: 1em; display: inline-block; vertical-align: -0.15em; flex: none; }
 .cta { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; margin-top: 18px; text-decoration: none; font-size: 19px; padding: 11px 20px; }
@@ -161,7 +164,7 @@ select { width: 100%; font-size: 17px; padding: 6px 8px; border: 1.5px solid var
 .delta .name { font-family: var(--display); font-size: 17px; color: var(--ink-2); }
 .delta .val { font-family: var(--display); font-size: 36px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .delta .chg { font-family: var(--display); font-size: 17px; font-variant-numeric: tabular-nums; }
-.chg.better { color: #1f6f3a; } .chg.worse { color: var(--late-text); } .chg.same { color: var(--ink-3); }
+.chg.better { color: #1f6f3a; } .chg.worse { color: var(--late-text); } .chg.same { color: var(--ink-3); } .chg.neutral { color: var(--ink-2); }
 
 .notes { border-top: 1px solid var(--rule); padding-top: 56px; color: var(--ink-2); }
 .notes p { font-size: 17px; }
@@ -204,6 +207,8 @@ select { width: 100%; font-size: 17px; padding: 6px 8px; border: 1.5px solid var
 .view:not([hidden]) { animation: fade 200ms var(--ease-out); }
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (max-width: 640px) { .brand span { display: none; } .tablist a { padding: 6px 10px; font-size: 16px; } .tabs { gap: 8px; } }
+/* phones: drop the brand so all four tabs fit, More detail included */
+@media (max-width: 520px) { .brand { display: none; } .tabs { padding: 8px 8px; } .tablist { margin-left: 0; flex: 1; justify-content: space-between; } .tablist a { padding: 6px 8px; font-size: 14px; } }
 
 /* ================================================================ pages (schedule, model) */
 .page { padding: 0 clamp(16px, 4vw, 56px) 64px; }
@@ -252,6 +257,7 @@ table.data tr:last-child td { border-bottom: 0; }
 .tag { display: inline-block; font-size: 14px; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
 .tag.src { background: #e3effc; color: var(--served-deep); }
 .tag.asm { background: #fdeadf; color: var(--late-text); }
+.tag.cal { background: #e6f4ea; color: #1e6b3a; }
 ul.src { padding-left: 1.1em; max-width: 60em; font-size: 16px; }
 ul.src li { margin-bottom: 4px; }
 
@@ -365,6 +371,7 @@ pre.cmd { background: var(--ink); color: #e8eef6; padding: 12px 16px; border-rad
 .tablist a[aria-current] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(23,32,51,.12); }
 
 /* ---------------- More detail: big picture buttons */
+.card[hidden] { display: none; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 24px; padding: 24px 0 32px; max-width: 1200px; }
 .card { display: flex; flex-direction: column; gap: 4px; padding: 14px 14px 22px; border-radius: 22px; text-decoration: none; color: var(--ink);
   background: var(--panel); box-shadow: 0 0 0 1px rgba(23,32,51,.08), 0 10px 28px rgba(20,40,80,.08);
@@ -402,7 +409,7 @@ pre.cmd { background: var(--ink); color: #e8eef6; padding: 12px 16px; border-rad
 
 /* ---------------- the sub-tabs as a bus route: one stop per chapter, the line filled up to the stop you are at,
    and Fixes as the blue terminus */
-.subtabs { --n: 6; --at: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+.subtabs { --n: 8; --at: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   max-width: 980px; margin: 0 auto; padding: 6px 0 2px; }   /* centred on the page */
 .subtabs .rail { position: absolute; top: calc(6px + 21px - 3px); left: calc(100% / (2 * var(--n))); right: calc(100% / (2 * var(--n)));
   height: 6px; border-radius: 3px; background: var(--road); }
@@ -459,3 +466,20 @@ pre.cmd { background: var(--ink); color: #e8eef6; padding: 12px 16px; border-rad
 .anim-title { display: flex; align-items: center; gap: 14px; margin: 0; }
 .anim-n { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%;
   background: var(--ink); color: #fff; font-size: 22px; font-weight: 700; }
+
+/* ranges: the middle 90% of simulated days */
+.chart .whisker { stroke: var(--ink); stroke-width: 1.6; }
+.chart .fx-none { fill: #c9d1dc; }
+.chart .fx-val.none { fill: var(--ink-3); font-weight: 600; font-size: 16px; }
+.fx-row.unclear .fx-name { fill: var(--ink-2); }
+.chart .axis { font-size: 14px; fill: var(--ink-3); }
+.chart .leave-now { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 4 4; }
+/* the landing counters are a simulation: a small badge says so (tooltip carries the range) */
+.sim-badge { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0; padding: 3px 10px 3px 8px; border-radius: 999px;
+  background: #eef2f7; color: var(--ink-2); font-family: var(--display); font-size: 14px; font-weight: 600; letter-spacing: .02em; cursor: help; }
+.sim-badge .ico { width: 16px; height: 16px; }
+.data .range { display: block; font-size: 13px; font-weight: 400; color: var(--ink-3); }
+
+/* ownership line under every page except the full-screen day view */
+.site-foot { padding: 32px clamp(16px, 4vw, 56px) 40px; text-align: center; font-size: 14px; color: var(--ink-2); }
+body:has(#view-story:not([hidden])) .site-foot { display: none; }

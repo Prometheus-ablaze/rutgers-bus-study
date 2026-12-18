@@ -9,10 +9,12 @@
   const HASH = { story: 'day' };
   const NAV = { story: 'day', model: 'model', why: 'why', more: 'more', schedule: 'more', finals: 'more', built: 'more' };
   const TITLES = {
-    story: 'Racing the clock to class · RU buses', why: 'Why are trips late · RU buses', built: 'How I built it · RU buses',
+    story: 'The rush to class · RU buses', why: 'Why are trips late · RU buses', built: 'How I built it · RU buses',
     more: 'More detail · RU buses', schedule: 'The schedule · RU buses', finals: 'Finals week · RU buses', model: 'Try It Yourself · RU buses',
   };
-  const ALIAS = { fixes: 'why/fixes', lab: 'why/fixes' };
+  // The exam day (not yet rerun with the fitted bus-user share) and How I built it (unfinished) are hidden for now:
+  // their links open More detail. Remove them from ALIAS and unhide their cards in index.html to bring them back.
+  const ALIAS = { fixes: 'why/fixes', lab: 'why/fixes', finals: 'more', built: 'more' };
   const shown = {};
   let current = null, currentSub = null;
 

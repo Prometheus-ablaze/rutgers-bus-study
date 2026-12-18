@@ -32,6 +32,41 @@
     demand_plus20: '20% more students',
   };
   const onTime = r => r.classes.tripsToClass - r.classes.lateTrips;
+  /* Ranges. BT holds many seeds of every headline figure (engine/analysis/run_batch.js): mid = median simulated day,
+     lo/hi = the middle 90% of simulated days. Text rounds to what the model can tell apart: counts to 2 significant
+     figures, shares to whole percents. */
+  const BT = S.batch;
+  const sig2 = n => { const a = Math.abs(n); if (a < 100) return Math.round(n); const p = 10 ** (Math.floor(Math.log10(a)) - 1); return Math.round(n / p) * p; };
+  const approx = n => sig2(n).toLocaleString('en-US');
+  const pct0 = x => Math.round(x * 100) + '%';
+  const nSeeds = BT ? BT.seeds : 1;
+  const across = `across ${nSeeds} simulated days`;
+  // "29% (28–30%)" style; f formats one number; the range is dropped when it would read "29% (29–29%)"
+  function withRange(b, f, sep) {
+    if (!b) return '';
+    const lo = f(b.lo), hi = f(b.hi), mid = f(b.mid);
+    return lo === hi ? mid : `${mid}${sep || ' '}(${lo}–${hi})`;
+  }
+  const rangePct = b => { if (!b) return ''; const lo = Math.round(b.lo * 100), hi = Math.round(b.hi * 100); return lo === hi ? `${lo}%` : `${lo}–${hi}%`; };
+  const rangeN = b => { if (!b) return ''; const lo = approx(b.lo), hi = approx(b.hi); return lo === hi ? lo : `${lo}–${hi}`; };
+  const BB = BT && BT.baseline;                       // the baseline's ranges
+  // The seed range is day-to-day chance only. The two assumptions that move the headline most are the share of
+  // students who ride (shares that fit the real crowding about as well as the best one) and how early students
+  // leave home (a mean margin of 2.5 to 10 minutes). Say how far each one moves the late share.
+  const assumeText = (() => {
+    const C = S.calibration;
+    if (!BT || !BT.share || !BT.buffer || !C || !C.shares) return '';
+    const best = C.shares.find(x => x.share === C.best);
+    if (!best) return '';
+    const ok = C.shares.filter(x => x.rmse <= best.rmse * 1.25).map(x => x.share);
+    const sh = BT.share.filter(x => ok.some(o => Math.abs(o - x.share) < 1e-9)).map(x => x.lateShare.mid);
+    const bf = BT.buffer.filter(x => x.spread && x.meanMin >= 2.5 && x.meanMin <= 10).map(x => x.lateShare.mid);
+    if (sh.length < 2 || bf.length < 2) return '';
+    const r = a => `${Math.round(Math.min(...a) * 100)}–${Math.round(Math.max(...a) * 100)}%`;
+    return `That range covers only day-to-day chance. Two assumptions move it further: if ${Math.round(Math.min(...ok) * 100)}–${Math.round(Math.max(...ok) * 100)}% of students ride ` +
+      `(the shares that fit the real crowding about equally well), ${r(sh)} of trips are late; if students leave home on average 2.5 to 10 minutes early instead of 5, ${r(bf)}. `;
+  })();
+  const fig = (k, fallback) => (BB && BB[k] ? BB[k].mid : fallback);
 
   function svg(tag, attrs, parent) {
     const el = document.createElementNS(NS, tag);
@@ -423,8 +458,8 @@
     // when the labels would take more than half the width (phones), each label goes above its bar
     const stack = o.labelW > ($(id).clientWidth || 600) * 0.62, lh = stack ? 22 : 0, rh = o.rowH + lh;
     const { el, W } = chartBox(id, rows.length * rh + 8);
-    const max = o.max || Math.max(...rows.map(r => r.v));
-    const x0 = stack ? 0 : o.labelW, span = W - x0 - 70;
+    const max = o.max || Math.max(...rows.map(r => Math.max(r.v, r.hi || 0)));
+    const x0 = stack ? 0 : o.labelW, span = W - x0 - (o.valueW || 70);
     rows.forEach((r, i) => {
       const y = i * rh + 6 + lh, bh = o.rowH - 12;
       const lt = stack ? svg('text', { x: 0, y: y - 6 }, el) : svg('text', { x: x0 - 10, y: y + bh / 2 + 5, 'text-anchor': 'end' }, el);
@@ -432,7 +467,16 @@
       const w = Math.max(2, r.v / max * span);
       const bar = svg('path', { d: barPath(x0, y, w, bh, 'h'), fill: r.color || color }, el);
       title(bar, `${r.label}: ${o.valueFmt(r.v)}`);
-      const vt = svg('text', { x: x0 + w + 8, y: y + bh / 2 + 5, class: 'value' }, el); vt.textContent = o.valueFmt(r.v);
+      let tx = x0 + w + 8;
+      if (r.lo != null && r.hi != null) {   // whisker: the middle 90% of simulated days
+        const a = x0 + r.lo / max * span, b = x0 + r.hi / max * span, cy = y + bh / 2;
+        svg('line', { x1: a, x2: b, y1: cy, y2: cy, class: 'whisker' }, el);
+        svg('line', { x1: a, x2: a, y1: cy - 6, y2: cy + 6, class: 'whisker' }, el);
+        svg('line', { x1: b, x2: b, y1: cy - 6, y2: cy + 6, class: 'whisker' }, el);
+        tx = Math.max(tx, b + 8);
+        title(bar, `${r.label}: ${o.valueFmt(r.v)}; middle 90% of simulated days ${o.valueFmt(r.lo)} to ${o.valueFmt(r.hi)}`);
+      }
+      const vt = svg('text', { x: tx, y: y + bh / 2 + 5, class: 'value' }, el); vt.textContent = o.valueFmt(r.v);
     });
     if (!stack) svg('line', { x1: x0, x2: x0, y1: 0, y2: rows.length * rh + 4, class: 'baseline', 'stroke-width': 1 }, el);
   }
@@ -456,7 +500,8 @@
     svg('line', { x1: 0, x2: W, y1: base, y2: base, class: 'baseline' }, el);
     const tot = rows.reduce((a, r) => a + r.boardings, 0);
     const peaks = ranked.slice().sort((a, b) => a - b).map(hourLabel);
-    $('wavesText').innerHTML = `Buses carry ${fmt(tot)} boardings in the simulated day, but not evenly. The busiest hours, ${peaks.slice(0, -1).join(', ')} and ${peaks[peaks.length - 1]}, are when classes let out. ` +
+    const bd = BB && BB['riders.boardings'];
+    $('wavesText').innerHTML = `Buses carry about ${bd ? `${approx(bd.mid)} boardings in a simulated day (${rangeN(bd)} ${across})` : `${approx(tot)} boardings in the simulated day`}, but not evenly. The busiest hours, ${peaks.slice(0, -1).join(', ')} and ${peaks[peaks.length - 1]}, are when classes let out. ` +
       `In those hours thousands of students leave buildings within the same few minutes and head for the same stops. Between the waves, buses run close to empty.`;
   }
 
@@ -464,72 +509,230 @@
     const rows = B.worstPassups.slice(0, 8).map(p => ({ label: `${p.stop}, ${hourLabel(p.hour)}`, v: p.passups }));
     hbars('chartBreaks', rows, '#e8590c', { labelW: 270 });
     const r = B.riders, w = B.worstPassups[0];
-    $('breaksText').innerHTML = `When a full bus pulls away, the students it couldn't take wait for the next one, and sometimes the one after that. Over the day that happens ${fmt(r.passups)} times, to ${fmt(r.ridersLeftBehind)} different trips. ` +
-      `${fmt(r.abandonedToWalk)} trips end with the student giving up and walking. The worst spot is ${w.stop} around ${hourLabel(w.hour)}.`;
+    const n = (k, v) => approx(fig(k, v));
+    $('breaksText').innerHTML = `When a full bus pulls away, the students it couldn't take wait for the next one, and sometimes the one after that. Over a simulated day that happens about ${n('riders.passups', r.passups)} times` +
+      (BB ? ` (${rangeN(BB['riders.passups'])} ${across})` : '') + `, to about ${n('riders.ridersLeftBehind', r.ridersLeftBehind)} different trips. ` +
+      `About ${n('riders.abandonedToWalk', r.abandonedToWalk)} trips end with the student giving up and walking. In the replayed day the worst spot is ${w.stop} around ${hourLabel(w.hour)}. ` +
+      ((BB ? BB['riders.passups'].mid / BB['riders.boardings'].mid : r.passups / r.boardings) < 0.05
+        ? `Against about ${approx(fig('riders.boardings', r.boardings))} boardings that is rare, and bunched at a few stops at the top of a few hours: with the share of students who actually ride, the buses mostly have room.`
+        : `That is a large share of all boardings: crowding is a real part of the problem.`);
   }
 
   function drawMade() {
     const cap = SC.diag_unlimited_capacity, perf = SC.diag_perfect_service;
+    const bs = k => BT && BT.scenarios[k];
+    const lateMin = (sc, b) => (b ? { v: b.mid, lo: b.lo, hi: b.hi } : { v: sc.classes.meanLatenessMin });
     const rows = [
-      { label: "Today's timetable", v: B.classes.meanLatenessMin, color: '#e8590c' },
-      cap && { label: 'If buses never filled up', v: cap.classes.meanLatenessMin, color: '#f09a6b' },
-      perf && { label: '…and always kept to time', v: perf.classes.meanLatenessMin, color: '#f6c3a4' },
+      Object.assign({ label: "Today's timetable", color: '#e8590c' }, lateMin(B, BB && BB['classes.meanLatenessMin'])),
+      cap && Object.assign({ label: 'If buses never filled up', color: '#f09a6b' }, lateMin(cap, bs('diag_unlimited_capacity') && bs('diag_unlimited_capacity').meanLatenessMin)),
+      perf && Object.assign({ label: '…and always kept to time', color: '#f6c3a4' }, lateMin(perf, bs('diag_perfect_service') && bs('diag_perfect_service').meanLatenessMin)),
     ].filter(Boolean);
-    hbars('chartMade', rows, '#e8590c', { labelW: 440, valueFmt: v => v.toFixed(1) + ' min' });
-    const segs = Object.entries(B.classes.bySegment).map(([k, v]) => ({ label: k.replace('other campus', 'to another campus').replace('same campus', 'on the same campus').replace('gap <=35 min', '35 min or less between classes').replace('gap 36-60 min', '36–60 min between').replace('gap >60 min', 'over an hour between'), v: v.lateShare, n: v.trips }))
-      .sort((a, b) => b.v - a.v);
-    hbars('chartSeg', segs.map(s => ({ label: `${s.label} (${fmt(s.n)} trips)`, v: s.v })), '#e8590c', { labelW: 440, valueFmt: pct, max: 1 });
-    const cross = B.classes.bySegment['other campus, gap <=35 min'];
-    $('madeText').innerHTML = `${pct(B.classes.lateShare)} of trips to class arrive late in this model, by ${B.classes.meanLatenessMin.toFixed(0)} minutes on average. ` +
-      (cap ? `Give every bus unlimited room and the average falls to ${cap.classes.meanLatenessMin.toFixed(0)} minutes: crowding is most of the delay. ` : '') +
-      (perf ? `With perfect buses only ${pct(perf.classes.lateShare)} of trips would be late: Rutgers' registration system won't let students book back-to-back classes on different campuses without 30 to 40 minutes between them, so nearly all the lateness comes from the buses. ` : '') +
-      (cross ? `The rule still allows 30-minute hops between Busch and Livingston and between College Ave and Downtown, and ${pct(cross.lateShare)} of those trips arrive late.` : '');
+    hbars('chartMade', rows, '#e8590c', { labelW: 440, valueW: 80, valueFmt: v => v.toFixed(0) + ' min' });
+    // the two kinds of trip, apart: the first trip of the day (or after going home) and the hop between classes
+    const K = BB ? BB.byKind : null, KS = B.classes.byKind;
+    const kindRow = (k, label, color) => K && K[k]
+      ? { label: `${label} (${approx(K[k].trips.mid)} trips)`, v: K[k].lateShare.mid, lo: K[k].lateShare.lo, hi: K[k].lateShare.hi, color }
+      : KS && KS[k] && { label: `${label} (${approx(KS[k].trips)} trips)`, v: KS[k].lateShare, color };
+    hbars('chartKind', [kindRow('fromHome', 'From home', '#e8590c'), kindRow('betweenClasses', 'Between classes', '#257de0')].filter(Boolean), '#e8590c', { labelW: 440, valueW: 60, valueFmt: pct0, max: 1 });
+    const SEG = BB ? BB.bySegment : null;
+    const segs = Object.entries(B.classes.bySegment).map(([k, v]) => {
+      const b = SEG && SEG[k];
+      return { label: k.replace('other campus', 'to another campus').replace('same campus', 'on the same campus').replace('gap <=35 min', '35 min or less between classes').replace('gap 36-60 min', '36–60 min between').replace('gap >60 min', 'over an hour between'),
+        v: b ? b.lateShare.mid : v.lateShare, lo: b ? b.lateShare.lo : null, hi: b ? b.lateShare.hi : null, n: b ? b.trips.mid : v.trips };
+    }).sort((a, b) => b.v - a.v);
+    hbars('chartSeg', segs.map(s => ({ label: `${s.label} (${approx(s.n)} trips)`, v: s.v, lo: s.lo, hi: s.hi })), '#e8590c', { labelW: 440, valueW: 60, valueFmt: pct0, max: 1 });
+    const cross = SEG ? SEG['other campus, gap <=35 min'] : null, crossS = B.classes.bySegment['other campus, gap <=35 min'];
+    const ls = BB ? BB['classes.lateShare'] : null;
+    const capB = bs('diag_unlimited_capacity'), perfB = bs('diag_perfect_service');
+    $('madeText').innerHTML = (ls ? `About ${pct0(ls.mid)} of trips to class arrive late in this model (${rangePct(ls)} ${across}), ` : `${pct0(B.classes.lateShare)} of trips to class arrive late in this model, `) +
+      `by about ${Math.round(fig('classes.meanLatenessMin', B.classes.meanLatenessMin))} minutes on average. ` +
+      assumeText +
+      (K ? `Nearly all of them are trips from home: <b>${pct0(K.fromHome.lateShare.mid)} of trips from home</b> arrive late (${rangePct(K.fromHome.lateShare)}), against <b>${pct0(K.betweenClasses.lateShare.mid)} of trips between classes</b> (${rangePct(K.betweenClasses.lateShare)}). ` +
+        `How early students leave home is an assumption, so the next stop shows how much that number moves with it. ` : '') +
+      (cap ? (capB && !capB.onTime.clear
+        ? `Give every bus unlimited room and almost nothing changes (${capB.onTime.mid >= 0 ? '+' : '−'}${approx(Math.abs(capB.onTime.mid))} trips on time, within run-to-run noise): crowding is not why trips are late. `
+        : `Give every bus unlimited room and the average falls to about ${Math.round(capB ? capB.meanLatenessMin.mid : cap.classes.meanLatenessMin)} minutes${capB ? `, with about ${approx(capB.onTime.mid)} more trips on time` : ''}. `) : '') +
+      (perf ? `Make every bus keep exactly to its timetable as well, and only about ${pct0(perfB ? perfB.lateShareBand.mid : perf.classes.lateShare)} of trips would be late${perfB ? ` (about ${approx(perfB.onTime.mid)} more on time)` : ''}. ` +
+        `Students plan around the timetable, so a bus that runs a few minutes late, or leaves early, is what makes them late. Rutgers' registration rule (30 to 40 minutes between classes on different campuses) protects most trips between classes; the trip from home has no such cushion. ` : '') +
+      (cross || crossS ? `The rule still allows 30-minute hops between Busch and Livingston and between College Ave and Downtown, and ${cross ? `${pct0(cross.lateShare.mid)} (${rangePct(cross.lateShare)})` : pct0(crossS.lateShare)} of those trips arrive late.` : '');
+  }
+
+  /* How early students leave: the share late as the average margin changes (the sensitivity sweep), and by each
+     student's own margin in the baseline */
+  function drawLeave() {
+    const sw = BT && BT.buffer;
+    if (!sw || !sw.length) { $('leaveText').textContent = 'The margin sweep has not been run yet (engine/analysis/run_batch.js).'; return; }
+    const pts = sw.filter(x => x.spread), fixed = sw.find(x => !x.spread);
+    const { el, W, h } = chartBox('chartLeave', 330);
+    const L = 52, Rr = 150, T = 16, Bm = 44;
+    const xmax = Math.max(...pts.map(p => p.meanMin)), ymax = Math.min(1, Math.ceil(Math.max(...pts.map(p => p.fromHome.hi)) * 10) / 10 + 0.05);
+    const X = v => L + v / xmax * (W - L - Rr), Y = v => T + (1 - v / ymax) * (h - T - Bm);
+    for (let y = 0; y <= ymax + 1e-9; y += 0.1) {
+      svg('line', { x1: L, x2: W - Rr, y1: Y(y), y2: Y(y), stroke: '#e3e8ee' }, el);
+      const t = svg('text', { x: L - 8, y: Y(y) + 5, 'text-anchor': 'end', class: 'axis' }, el); t.textContent = Math.round(y * 100) + '%';
+    }
+    pts.forEach(p => { const t = svg('text', { x: X(p.meanMin), y: h - Bm + 22, 'text-anchor': 'middle', class: 'axis' }, el); t.textContent = p.meanMin + ' min'; });
+    const ax = svg('text', { x: (L + W - Rr) / 2, y: h - 6, 'text-anchor': 'middle', class: 'axis' }, el); ax.textContent = 'how early students aim to arrive, on average';
+    // the model's own setting
+    svg('line', { x1: X(5), x2: X(5), y1: T, y2: h - Bm, class: 'leave-now' }, el);
+    const nl = svg('text', { x: X(5) + 6, y: T + 12, class: 'axis' }, el); nl.textContent = 'the model';
+    const series = [['fromHome', 'From home', '#e8590c'], ['lateShare', 'All trips to class', '#172033'], ['betweenClasses', 'Between classes', '#257de0']];
+    for (const [k, name, col] of series) {
+      const band = pts.map(p => `${X(p.meanMin)},${Y(p[k].hi)}`).concat(pts.slice().reverse().map(p => `${X(p.meanMin)},${Y(p[k].lo)}`));
+      svg('polygon', { points: band.join(' '), fill: col, 'fill-opacity': 0.14 }, el);
+      svg('polyline', { points: pts.map(p => `${X(p.meanMin)},${Y(p[k].mid)}`).join(' '), fill: 'none', stroke: col, 'stroke-width': 3 }, el);
+      pts.forEach(p => title(svg('circle', { cx: X(p.meanMin), cy: Y(p[k].mid), r: 5, fill: col }, el), `${name}, ${p.meanMin} min early on average: ${pct0(p[k].mid)} late (${rangePct(p[k])} ${across})`));
+      const last = pts[pts.length - 1], t = svg('text', { x: W - Rr + 10, y: Y(last[k].mid) + 5, class: 'value', fill: col }, el);
+      t.textContent = name; t.style.fill = col;
+    }
+    if (fixed) {   // everyone exactly 5 minutes early: the model before students differed
+      const c = svg('circle', { cx: X(5), cy: Y(fixed.lateShare.mid), r: 7, fill: '#fff', stroke: '#172033', 'stroke-width': 2.5 }, el);
+      title(c, `Everyone exactly 5 min early: ${pct0(fixed.lateShare.mid)} late (${rangePct(fixed.lateShare)})`);
+    }
+    // by each student's own margin, in the baseline
+    const BK = BB && BB.byBufferMin, lab = { '0-2': 'Under 2 min early', '2-5': '2–5 min', '5-10': '5–10 min', '10+': '10 min or more' };
+    if (BK) hbars('chartBuf', ['0-2', '2-5', '5-10', '10+'].filter(k => BK[k]).map(k => ({ label: `${lab[k]} (${approx(BK[k].trips.mid)} trips)`, v: BK[k].lateShare.mid, lo: BK[k].lateShare.lo, hi: BK[k].lateShare.hi })),
+      '#e8590c', { labelW: 300, valueW: 60, valueFmt: pct0, max: 1 });
+    const at = m => pts.find(p => p.meanMin === m);
+    const p0 = at(0), p5 = at(5), p10 = at(10);
+    $('leaveText').innerHTML = `Each simulated student has a personal margin: how early they aim to reach class. Margins differ, 5 minutes on average, and students time their walk to catch the scheduled bus that gets them there by then. ` +
+      `This one assumption moves the headline more than anything else: ` +
+      (p0 ? `with no margin at all, ${pct0(p0.lateShare.mid)} of trips to class would be late; ` : '') +
+      (p5 ? `at 5 minutes, ${pct0(p5.lateShare.mid)}; ` : '') +
+      (p10 ? `at 10 minutes, ${pct0(p10.lateShare.mid)}. ` : '') +
+      `Trips between classes hardly move, since students leave when the class before ends. ` +
+      (fixed ? `Giving everyone exactly 5 minutes, as the model first did, gives ${pct0(fixed.lateShare.mid)} (the open circle). ` : '') +
+      `Real students may also leave earlier after a bad day, which the model does not do, so read the headline as "if students leave this way".`;
+  }
+
+  /* Who rides: most students drive, so only a share of them use the buses. That share is fitted to how full the real
+     buses are (chartFull); chartRides shows how the share late changes with it. */
+  function drawRides() {
+    const C = S.calibration, sw = BT && BT.share, me = sw && sw.find(x => x.model);
+    if (C) {
+      const { el, W, h } = chartBox('chartFull', 300);
+      const L = 52, Rr = 20, T = 16, Bm = 40, H0 = 7, H1 = 22;
+      const hrs = Object.keys(C.target).map(Number).filter(x => x >= H0 && x <= H1);
+      const ymax = Math.ceil(Math.max(...hrs.map(x => Math.max(C.target[x], C.check[x], C.model.hourly[x].hi))) * 50) / 50 + 0.01;
+      const X = v => L + (v - H0 + 0.5) / (H1 - H0 + 1) * (W - L - Rr), Y = v => T + (1 - v / ymax) * (h - T - Bm);
+      for (let y = 0; y <= ymax + 1e-9; y += ymax > 0.1 ? 0.05 : 0.02) {
+        svg('line', { x1: L, x2: W - Rr, y1: Y(y), y2: Y(y), stroke: '#e3e8ee' }, el);
+        const t = svg('text', { x: L - 8, y: Y(y) + 5, 'text-anchor': 'end', class: 'axis' }, el); t.textContent = Math.round(y * 100) + '%';
+      }
+      hrs.filter(x => x % 3 === 1).forEach(x => { const t = svg('text', { x: X(x), y: h - Bm + 20, 'text-anchor': 'middle', class: 'axis' }, el); t.textContent = hourLabel(x); });
+      const line = (get, attrs) => svg('polyline', Object.assign({ points: hrs.map(x => `${X(x)},${Y(get(x))}`).join(' '), fill: 'none', 'stroke-width': 3 }, attrs), el);
+      svg('polygon', { points: hrs.map(x => `${X(x)},${Y(C.model.hourly[x].hi)}`).concat(hrs.slice().reverse().map(x => `${X(x)},${Y(C.model.hourly[x].lo)}`)).join(' '), fill: '#e8590c', 'fill-opacity': 0.15 }, el);
+      line(x => C.model.hourly[x].mid, { stroke: '#e8590c' });
+      line(x => C.check[x], { stroke: '#172033', 'stroke-dasharray': '5 5', 'stroke-width': 2 });
+      line(x => C.target[x], { stroke: '#172033' });
+      hrs.forEach(x => title(svg('circle', { cx: X(x), cy: Y(C.target[x]), r: 9, fill: 'transparent' }, el),
+        `${hourLabel(x)}–${hourLabel(x + 1)}: real buses full ${(C.target[x] * 100).toFixed(1)}% of the time (Mon, Wed), ${(C.check[x] * 100).toFixed(1)}% (Tue, Thu); model ${(C.model.hourly[x].mid * 100).toFixed(1)}%`));
+      const lab = (x, y, txt, col) => { const t = svg('text', { x, y, class: 'value' }, el); t.textContent = txt; t.style.fill = col; };
+      lab(L + 8, T + 14, `real buses`, '#172033');
+      lab(L + 8, T + 34, `model, ${Math.round(C.model.share * 100)}% ride`, '#e8590c');
+    }
+    if (sw && sw.length > 1) {
+      const { el, W, h } = chartBox('chartRides', 330);
+      const L = 52, Rr = 150, T = 16, Bm = 44;
+      const ymax = Math.min(1, Math.ceil(Math.max(...sw.map(p => p.fromHome.hi)) * 10) / 10 + 0.05);
+      const X = v => L + v * (W - L - Rr), Y = v => T + (1 - v / ymax) * (h - T - Bm);
+      for (let y = 0; y <= ymax + 1e-9; y += 0.1) {
+        svg('line', { x1: L, x2: W - Rr, y1: Y(y), y2: Y(y), stroke: '#e3e8ee' }, el);
+        const t = svg('text', { x: L - 8, y: Y(y) + 5, 'text-anchor': 'end', class: 'axis' }, el); t.textContent = Math.round(y * 100) + '%';
+      }
+      [0, 0.25, 0.5, 0.75, 1].forEach(v => { const t = svg('text', { x: X(v), y: h - Bm + 22, 'text-anchor': 'middle', class: 'axis' }, el); t.textContent = Math.round(v * 100) + '%'; });
+      const ax = svg('text', { x: (L + W - Rr) / 2, y: h - 6, 'text-anchor': 'middle', class: 'axis' }, el); ax.textContent = 'share of students who walk and ride (the rest drive)';
+      if (me) { svg('line', { x1: X(me.share), x2: X(me.share), y1: T, y2: h - Bm, class: 'leave-now' }, el); const nl = svg('text', { x: X(me.share) + 6, y: T + 12, class: 'axis' }, el); nl.textContent = 'fits the real buses'; }
+      for (const [k, name, col] of [['fromHome', 'From home', '#e8590c'], ['lateShare', 'All trips to class', '#172033'], ['betweenClasses', 'Between classes', '#257de0']]) {
+        svg('polygon', { points: sw.map(p => `${X(p.share)},${Y(p[k].hi)}`).concat(sw.slice().reverse().map(p => `${X(p.share)},${Y(p[k].lo)}`)).join(' '), fill: col, 'fill-opacity': 0.14 }, el);
+        svg('polyline', { points: sw.map(p => `${X(p.share)},${Y(p[k].mid)}`).join(' '), fill: 'none', stroke: col, 'stroke-width': 3 }, el);
+        sw.forEach(p => title(svg('circle', { cx: X(p.share), cy: Y(p[k].mid), r: 5, fill: col }, el), `${name}, ${Math.round(p.share * 100)}% on foot or bus: ${pct0(p[k].mid)} late (${rangePct(p[k])} ${across})`));
+        const last = sw[sw.length - 1], t = svg('text', { x: W - Rr + 10, y: Y(last[k].mid) + 5, class: 'value' }, el); t.textContent = name; t.style.fill = col;
+      }
+    }
+    const all = sw && sw.find(x => x.share === 1);
+    const C2 = S.calibration, real3 = C2 && C2.target[15], mod3 = C2 && C2.model.hourly[15].mid;
+    $('ridesText').innerHTML = `Most Rutgers students drive, or live where they can walk to class, so the buses carry only part of the student body. No one publishes that share, so the model fits it: ` +
+      (me ? `with <b>${Math.round(me.share * 100)}%</b> of students on foot or bus, the simulated buses are full about as often as the real ones` : `it is set so the simulated buses are full about as often as the real ones`) +
+      (C2 ? ` (${(mod3 * 100).toFixed(1)}% of bus time full at 3 pm, against ${(real3 * 100).toFixed(1)}% on the real Monday and Wednesday, from TripShot's own "full" flag; if every student rode, buses would be full ${(C2.high.hourly[15].mid * 100).toFixed(0)}% of the time at 3 pm). Anything from ${Math.round((C2.best - 0.05) * 100)}% to ${Math.round((C2.best + 0.05) * 100)}% fits almost as well. ` : '. ') +
+      ((ev => ev.length ? `One thing it misses: real buses also fill up in the evening (${hourLabel(ev[0])} to ${hourLabel(ev[ev.length - 1] + 1)}), when the model's are nearly empty; those riders are not going to class. ` : '')
+        (C2 ? Object.keys(C2.target).map(Number).filter(x => x >= 18 && C2.target[x] > 0.01 && C2.target[x] > C2.model.hourly[x].hi + 0.005) : [])) +
+      (all && me ? `If every student rode, ${pct0(all.lateShare.mid)} of trips to class would be late instead of ${pct0(me.lateShare.mid)}, and about ${approx(all.passups.mid)} riders a day would be left behind by full buses instead of ${approx(me.passups.mid)}. ` : '') +
+      (me ? `The fitted model carries about ${approx(me.boardings.mid)} boardings a day. Rutgers has said its buses carry 50,000–65,000 riders a day, but that counts every rider and trip, not only students going to class; the gap is trips the model leaves out (staff, dining, gyms, the library, evening activity), so read the crowding figures as the rush to class, not the whole system. ` : '') +
+      `The share is an effective number: it also soaks up anything else that makes the model's crowds too big or too sharp.`;
+    const chk = [
+      ['Buses on the road', 'Checked', 'The most buses out at once matches the real buses on every route (51 in all, 7–10 Dec).'],
+      ['Spacing between buses', 'Checked', 'How uneven the gaps are falls inside the simulated range on 8 of 10 routes (Wed 9 Dec); see Headway variation.'],
+      ['Time round each loop', 'Too fast', 'Real buses take longer than any simulated day on 5–6 of 10 routes. Late-running buses are the main cause of lateness here, so the model probably understates it.'],
+      ['How full the buses are', 'Fitted', 'Matched by choosing the share of students who ride, so it is not an independent check.'],
+      ['Riders a day', 'Short', me ? `About ${approx(me.boardings.mid)} boardings, against 50,000–65,000 published riders: trips not to class are mostly left out.` : 'Below published ridership: trips not to class are mostly left out.'],
+      ['Arriving late to class', 'Not checkable', 'No real data on when students reach class exists. Every lateness figure is the model\'s.'],
+    ];
+    $('checksTable').innerHTML = '<thead><tr><th class="txt">What</th><th class="txt">Status</th><th class="txt">How</th></tr></thead><tbody>' +
+      chk.map(([a, b, c]) => `<tr><td class="txt"><b>${a}</b></td><td class="txt">${b}</td><td class="txt">${c}</td></tr>`).join('') + '</tbody>';
   }
 
   function drawFixes() {
-    // one row per change, ranked by students gained: gains run right of today's timetable, losses left;
-    // what each change costs in bus-hours a day sits in its own column at the right
-    const keys = ['no_control', 'headway_control', 'headway_control_timepoints', 'all_door_boarding', 'lx_b_more', 'rex_more', 'passing_period_plus10', 'livingston_busch_direct'].filter(k => SC[k]);
+    // one row per change, ranked by students gained: gains run right of today's timetable, losses left. With the batch,
+    // each bar is the median of the per-seed paired differences and the whisker their middle 90%; a change whose range
+    // crosses zero is grey and labelled as no clear change. What each change costs in bus-hours sits at the right.
+    const keys = ['no_control', 'headway_control', 'headway_control_timepoints', 'all_door_boarding', 'lx_b_more', 'rex_more', 'passing_period_plus10', 'livingston_busch_direct'].filter(k => SC[k] || (BT && BT.scenarios[k]));
     const base = SC.baseline || B;
-    const pts = keys.map(k => ({ k, x: SC[k].service.vehicleHours - base.service.vehicleHours, y: onTime(SC[k]) - onTime(base) }))
-      .sort((a, b) => b.y - a.y);
+    const pts = keys.map(k => {
+      const b = BT && BT.scenarios[k];
+      return b ? { k, x: b.vehicleHours.mid, y: b.onTime.mid, lo: b.onTime.lo, hi: b.onTime.hi, clear: b.onTime.clear }
+               : { k, x: SC[k].service.vehicleHours - base.service.vehicleHours, y: onTime(SC[k]) - onTime(base), clear: true };
+    }).sort((a, b) => b.y - a.y);
     const narrow = ($('chartFixes').clientWidth || 600) < 640;
     const rowH = narrow ? 62 : 46, top = 36;
     const { el, W, h } = chartBox('chartFixes', top + pts.length * rowH + 4);
-    const labelW = narrow ? 0 : Math.min(290, W * 0.26), costW = narrow ? 0 : 190, valW = 70;
-    const lo = Math.min(0, ...pts.map(p => p.y)), hi = Math.max(0, ...pts.map(p => p.y));
+    const labelW = narrow ? 0 : Math.min(290, W * 0.26), costW = narrow ? 0 : 190, valW = narrow ? 120 : 150;
+    const lo = Math.min(0, ...pts.map(p => p.lo != null ? p.lo : p.y)), hi = Math.max(0, ...pts.map(p => p.hi != null ? p.hi : p.y));
     const X = v => labelW + valW + (v - lo) / (hi - lo) * (W - costW - labelW - 2 * valW);
     const zero = X(0);
     if (!narrow) svg('line', { x1: zero, x2: zero, y1: top - 8, y2: h, class: 'fx-zero' }, el);   // on phones names sit above the bars: the line is drawn per row
     const zl = svg('text', { x: narrow ? 0 : zero, y: top - 16, 'text-anchor': narrow ? 'start' : 'middle', class: 'fx-head' }, el); zl.textContent = narrow ? "against today's timetable" : "today's timetable";
     if (!narrow) { const cl = svg('text', { x: W, y: top - 16, 'text-anchor': 'end', class: 'fx-head' }, el); cl.textContent = 'extra bus-hours a day'; }
     const tip = $('fixTip');
+    const signed = v => `${v >= 0 ? '+' : '−'}${approx(Math.abs(v))}`;
     pts.forEach((p, i) => {
       const y0 = top + i * rowH, cy = y0 + rowH - (narrow ? 20 : rowH / 2), bh = 18, gain = p.y >= 0;
       const free = Math.abs(p.x) < 5;
       const cost = free ? 'no extra buses' : `${p.x > 0 ? '+' : '−'}${fmt(Math.abs(p.x))}${narrow ? ' bus-hours' : ''}`;
-      const g = svg('g', { tabindex: 0, role: 'img', class: 'fx-row', 'aria-label': `${NAMES[p.k]}: ${gain ? '+' : '−'}${fmt(Math.abs(p.y))} class trips on time, ${free ? 'no extra buses' : cost + ' bus-hours a day'}` }, el);
+      const rangeTxt = p.lo != null ? `, middle 90% of ${nSeeds} paired simulated days ${signed(p.lo)} to ${signed(p.hi)}` : '';
+      const g = svg('g', { tabindex: 0, role: 'img', class: 'fx-row' + (p.clear ? '' : ' unclear'), 'aria-label': `${NAMES[p.k]}: ${p.clear ? signed(p.y) + ' class trips on time' : 'no clear change'}${rangeTxt}, ${free ? 'no extra buses' : cost + ' bus-hours a day'}` }, el);
       svg('rect', { x: 0, y: y0, width: W, height: rowH, class: 'fx-hit' }, g);
       if (i) svg('line', { x1: 0, x2: W, y1: y0, y2: y0, class: 'fx-rule' }, g);
       const lab = svg('text', { x: 0, y: narrow ? y0 + 20 : cy + 6, class: 'fx-name' }, g); lab.textContent = NAMES[p.k];
       const x1 = X(p.y), bw = Math.max(3, Math.abs(x1 - zero));
       if (narrow) svg('line', { x1: zero, x2: zero, y1: cy - bh / 2 - 6, y2: cy + bh / 2 + 6, class: 'fx-zero' }, g);
-      svg('rect', { x: gain ? zero : zero - bw, y: cy - bh / 2, width: bw, height: bh, rx: 4, class: gain ? 'fx-gain' : 'fx-loss' }, g);
-      const v = svg('text', { x: gain ? zero + bw + 8 : zero - bw - 8, y: cy + 6, 'text-anchor': gain ? 'start' : 'end', class: 'fx-val' + (gain ? '' : ' loss') }, g);
-      v.textContent = `${gain ? '+' : '−'}${fmt(Math.abs(p.y))}`;
+      svg('rect', { x: gain ? zero : zero - bw, y: cy - bh / 2, width: bw, height: bh, rx: 4, class: !p.clear ? 'fx-none' : gain ? 'fx-gain' : 'fx-loss' }, g);
+      let vx = gain ? Math.max(zero + bw, p.hi != null ? X(p.hi) : 0) + 8 : Math.min(zero - bw, p.lo != null ? X(p.lo) : Infinity) - 8;
+      if (p.lo != null) {
+        const a = X(p.lo), b = X(p.hi);
+        for (const [x1_, x2_, y1, y2] of [[a, b, cy, cy], [a, a, cy - 7, cy + 7], [b, b, cy - 7, cy + 7]]) svg('line', { x1: x1_, x2: x2_, y1, y2, class: 'whisker' }, g);
+        if (!p.clear) vx = gain ? b + 8 : a - 8;
+      }
+      const v = svg('text', { x: vx, y: cy + 6, 'text-anchor': gain ? 'start' : 'end', class: 'fx-val' + (!p.clear ? ' none' : gain ? '' : ' loss') }, g);
+      v.textContent = p.clear ? signed(p.y) : 'no clear change';
       const c = svg('text', { x: W, y: narrow ? y0 + 20 : cy + 6, 'text-anchor': 'end', class: 'fx-cost' + (free ? ' free' : '') }, g); c.textContent = cost;
       const show = () => {
         const s = SC[p.k];
-        tip.innerHTML = `<b>${NAMES[p.k]}</b><br>${s.service.peakVehicles} buses at the peak, average wait ${s.riders.meanWaitMin} min`;
+        tip.innerHTML = `<b>${NAMES[p.k]}</b><br>` + (p.lo != null ? `${p.clear ? signed(p.y) : 'No clear change: ' + signed(p.y)} class trips on time; ${signed(p.lo)} to ${signed(p.hi)} on the middle 90% of ${nSeeds} paired simulated days<br>` : '') +
+          (s ? `${s.service.peakVehicles} buses at the peak, average wait ${s.riders.meanWaitMin} min (seed 1)` : '');
         tip.hidden = false;
         tip.style.left = Math.max(0, Math.min(zero - tip.offsetWidth / 2, W - tip.offsetWidth)) + 'px'; tip.style.top = (y0 - tip.offsetHeight + 4) + 'px';
       };
       g.addEventListener('pointerenter', show); g.addEventListener('focus', show);
       g.addEventListener('pointerleave', () => { tip.hidden = true; }); g.addEventListener('blur', () => { tip.hidden = true; });
     });
-    const best = pts[0], nc = pts.find(p => p.k === 'no_control'), hc = pts.find(p => p.k === 'headway_control');
-    $('fixesText').textContent = `${NAMES[best.k]} helps most: ${fmt(best.y)} more students on time, ${Math.abs(best.x) < 5 ? 'with no extra buses' : `for ${fmt(best.x)} more bus-hours a day`}.` +
-      (nc && hc && nc.y < 0 && hc.y < 100 ? ' Spacing the buses out does not help: they are too full, not too bunched.' : '');
+    const clear = pts.filter(p => p.clear), best = clear[0], none = pts.filter(p => !p.clear);
+    const hc = pts.find(p => p.k === 'headway_control');
+    $('fixesText').textContent = (best ? `${NAMES[best.k]} helps most: about ${approx(best.y)} more trips to class on time${best.lo != null ? ` (${approx(best.lo)} to ${approx(best.hi)})` : ''}, ${Math.abs(best.x) < 5 ? 'with no extra buses' : `for ${fmt(best.x)} more bus-hours a day`}. ` : '') +
+      (hc && !hc.clear ? 'Spacing the buses out evenly makes no clear difference: students plan around the timetable, so holding a bus for even gaps helps some riders and costs others. ' : '') +
+      ((nc => nc && nc.clear && nc.y < 0 ? `Letting drivers leave timepoints early, instead of waiting for the timetable, clearly makes things worse (about ${approx(-nc.y)} fewer trips on time). ` : '')(pts.find(p => p.k === 'no_control'))) +
+      (BT ? `Each change ran on the same ${nSeeds} simulated days as today's timetable, with the same students and the same traffic, so a bar is the change itself and not luck. ` +
+        `Bars are the middle day, whiskers the middle 90%.` + (none.length ? ` ${(n => n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0])(none.map(p => NAMES[p.k]))} cannot be told apart from no change (grey).` : '') : '');
   }
 
   /* ================================================================ lab */
@@ -552,15 +755,16 @@
   bindOut('cap', 'capOut', v => v);
   bindOut('pass', 'passOut', v => v === '0' ? 'none' : '+' + v + ' min');
   bindOut('att', 'attOut', v => v + '%');
+  bindOut('bus', 'busOut', v => v + '%');
   $('resetBtn').addEventListener('click', () => {
     $('labForm').reset();
     freqRows.querySelectorAll('input').forEach(i => { i.value = 1; i.dispatchEvent(new Event('input', { bubbles: true })); });
-    ['cap', 'pass', 'att'].forEach(id => $(id).dispatchEvent(new Event('input')));
+    ['cap', 'pass', 'att', 'bus'].forEach(id => $(id).dispatchEvent(new Event('input')));
   });
   function labConfig() {
     const freq = {};
     freqRows.querySelectorAll('input').forEach(i => { if (+i.value !== 1) freq[i.dataset.route] = +i.value; });
-    return { capacity: +$('cap').value, allDoor: $('allDoor').checked, rule: $('rule').value, freq, passingMin: +$('pass').value, attendance: +$('att').value };
+    return { capacity: +$('cap').value, allDoor: $('allDoor').checked, rule: $('rule').value, freq, passingMin: +$('pass').value, attendance: +$('att').value, busUsers: +$('bus').value };
   }
   function describe(L, presetKey) {
     const bits = [];
@@ -570,7 +774,8 @@
     if (L.rule !== 'preset') bits.push({ schedule: 'wait for timetable', headway: 'even spacing', none: 'never wait' }[L.rule]);
     for (const [r, m] of Object.entries(L.freq)) bits.push(`${r} ${m > 1 ? '+' : '−'}${Math.round(Math.abs(m - 1) * 100)}%`);
     if (L.passingMin) bits.push(`+${L.passingMin} min between classes`);
-    if (L.attendance < 100) bits.push(`${L.attendance}% attendance`);
+    if (L.attendance !== 80) bits.push(`${L.attendance}% attendance`);
+    if (L.busUsers !== Math.round(100 * B.demand.busUserShare)) bits.push(`${L.busUsers}% use the buses`);
     return bits.length ? 'your day (' + bits.join(', ') + ')' : "today's timetable, rerun";
   }
   $('labForm').addEventListener('submit', e => {
@@ -592,8 +797,12 @@
     worker.postMessage({ id, preset: p, lab: L, timeline: true });
   });
   function showDeltas(r) {
+    // with fewer students on the buses there are fewer trips to count, so a count of on-time trips would read as
+    // "worse"; compare students instead, and leave the share late to tell the story
+    const fewer = Math.abs(r.demand.busUserShare - B.demand.busUserShare) > 1e-6;
     const items = [
-      ['Class trips on time', onTime(r), onTime(B), v => fmt(v), +1],
+      fewer ? ['Students on foot or bus', r.demand.studentsWithClasses, B.demand.studentsWithClasses, v => fmt(v), 0]
+            : ['Class trips on time', onTime(r), onTime(B), v => fmt(v), +1],
       ['Class trips late', r.classes.lateShare, B.classes.lateShare, pct, -1, v => (v * 100).toFixed(1) + ' pts'],
       ['Average minutes late', r.classes.meanLatenessMin, B.classes.meanLatenessMin, v => v.toFixed(1), -1],
       ['Average wait at the stop', r.riders.meanWaitMin, B.riders.meanWaitMin, v => v.toFixed(1) + ' min', -1],
@@ -602,13 +811,16 @@
       ['Bus-hours a day', r.service.vehicleHours, B.service.vehicleHours, fmt, -1],
       ['Buses needed at peak', r.service.peakVehicles, B.service.peakVehicles, fmt, -1],
     ];
-    $('deltas').innerHTML = items.map(([name, v, b, f, good, fd]) => {
+    const noise = BT && BT.pairedNoiseOnTime;   // how far one paired run typically lands from the true change in on-time trips
+    $('deltas').innerHTML = items.map(([name, v, b, f, good, fd], i) => {
       const d = v - b, rel = Math.abs(d) / Math.max(1e-9, Math.abs(b));
-      const cls = rel < 0.005 ? 'same' : (d * good > 0 ? 'better' : 'worse');
+      const cls = (i === 0 && noise && !fewer ? Math.abs(d) < noise : rel < 0.005) ? 'same' : good === 0 ? 'neutral' : (d * good > 0 ? 'better' : 'worse');
       const sign = d > 0 ? '+' : d < 0 ? '−' : '';
-      const word = cls === 'same' ? 'about the same' : (cls === 'better' ? 'better' : 'worse');
+      const word = cls === 'same' ? 'about the same' : cls === 'neutral' ? (d < 0 ? 'more drive' : 'fewer drive') : (cls === 'better' ? 'better' : 'worse');
       return `<div class="delta"><div class="name">${name}</div><div class="val">${f(v)}</div><div class="chg ${cls}">${cls === 'same' ? '' : sign + (fd || f)(Math.abs(d)) + ', '}${word}</div></div>`;
     }).join('');
+    $('labNoise').textContent = `One simulated day (seed 1), against today's timetable on the same day, so both meet the same students and traffic.` +
+      (noise ? ` Even so, one day is not enough to read small changes: a change of fewer than about ${approx(noise)} trips on time is within run-to-run noise, so it shows as "about the same".` : '');
     $('labResult').hidden = false;
   }
   $('replayBtn').addEventListener('click', () => {
@@ -620,7 +832,7 @@
   });
 
   /* ================================================================ boot */
-  function drawCharts() { drawWaves(); drawBreaks(); drawMade(); drawFixes(); }
+  function drawCharts() { drawWaves(); drawBreaks(); drawMade(); drawRides(); drawLeave(); drawFixes(); }
   loadReplay(S.replay, "today's timetable", 70);
   window.RUStory = {
     // other tabs can replay their own day on this map (e.g. the finals day)
@@ -647,8 +859,15 @@
     e.currentTarget.href = `ops/index.html?day=${day}&t=${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
   });
   {
-    const p = Math.round(B.classes.lateShare * 100);
-    $('whyLede').textContent = `In the simulated Wednesday ${p}% of trips to class arrive late. Follow the line: each stop looks at one reason why, and the last one at what would help.`;
+    const ls = BB && BB['classes.lateShare'], K = BB && BB.byKind;
+    $('whyLede').textContent = (ls
+      ? `In the simulated Wednesday about ${pct0(ls.mid)} of trips to class arrive late (${rangePct(ls)} ${across}): ${pct0(K.fromHome.lateShare.mid)} of trips from home, ${pct0(K.betweenClasses.lateShare.mid)} of trips between classes. `
+      : `In the simulated Wednesday ${pct0(B.classes.lateShare)} of trips to class arrive late. `) +
+      assumeText + `Follow the line: each stop looks at one reason why, and the last one at what would help.`;
+    // the landing counters replay one simulated day: say so, with the range in the badge's tooltip
+    const badge = $('simBadge');
+    if (badge) badge.title = `These counters replay one simulated Wednesday, not counts of real students. They count students who walk or ride the bus (${Math.round(100 * B.demand.busUserShare)}% of students, fitted to how full the real buses are); students who drive are left out.` +
+      (ls ? ` Across ${nSeeds} simulated days, ${rangePct(ls)} of trips to class arrive late.` : '');
   }
   const back = /^(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get('t') || '');
   if (back) {

@@ -6,7 +6,7 @@
   const $ = id => document.getElementById(id);
   const NS = 'http://www.w3.org/2000/svg';
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const SUBS = ['rush', 'full', 'made', 'headway', 'tsd', 'fixes'];
+  const SUBS = ['rush', 'full', 'made', 'rides', 'leave', 'headway', 'tsd', 'fixes'];
   const tabs = [...document.querySelectorAll('.subtabs [role="tab"]')];
   const svg = (tag, attrs, parent) => {
     const el = document.createElementNS(NS, tag);
@@ -112,7 +112,9 @@
     segBtns($('hwMeasure'), MEASURES, hwMeasure, k => { hwMeasure = k; drawHeadway(A); });
     const routes = Object.keys(A.headway).sort();
     const days = Object.keys(A.days).sort();
-    const rowH = 36, top = 34, { el, W, h } = box('chartHw', top + routes.length * rowH + 30);
+    // on a phone the three legend keys don't fit on one line: stack them
+    const narrow = $('chartHw').parentElement.clientWidth < 560;
+    const rowH = 36, top = narrow ? 82 : 34, { el, W, h } = box('chartHw', top + routes.length * rowH + 30);
     const L = 64, Rp = 24;
     let lo = Infinity, hi = -Infinity;
     for (const r of routes) {
@@ -124,9 +126,10 @@
     const X = v => L + (v - lo) / (hi - lo) * (W - L - Rp);
     // legend
     const lg = svg('g', { class: 'legend-row' }, el);
-    svg('rect', { x: L, y: 6, width: 26, height: 12, rx: 6, class: 'hw-band' }, lg); text(lg, L + 32, 17, 'simulated, 20 runs (middle 90%)');
-    svg('circle', { cx: L + 262, cy: 12, r: 5.5, class: 'hw-mw' }, lg); text(lg, L + 272, 17, 'real Mon or Wed');
-    svg('circle', { cx: L + 392, cy: 12, r: 5, class: 'hw-tt' }, lg); text(lg, L + 402, 17, 'real Tue or Thu');
+    const lx = narrow ? 0 : L, k2 = narrow ? [lx + 13, 36] : [L + 262, 12], k3 = narrow ? [lx + 13, 60] : [L + 392, 12];
+    svg('rect', { x: lx, y: 6, width: 26, height: 12, rx: 6, class: 'hw-band' }, lg); text(lg, lx + 32, 17, 'simulated, 20 runs (middle 90%)');
+    svg('circle', { cx: k2[0], cy: k2[1], r: 5.5, class: 'hw-mw' }, lg); text(lg, narrow ? lx + 32 : L + 272, k2[1] + 5, 'real Mon or Wed');
+    svg('circle', { cx: k3[0], cy: k3[1], r: 5, class: 'hw-tt' }, lg); text(lg, narrow ? lx + 32 : L + 402, k3[1] + 5, 'real Tue or Thu');
     // grid
     const step = (() => { const span = hi - lo, m0 = Math.pow(10, Math.floor(Math.log10(span / 4))); return [1, 2, 5, 10].map(s => s * m0).find(s => span / s <= 6); })();
     const base = top + routes.length * rowH;
@@ -166,7 +169,7 @@
     });
     $('hwCap').textContent = `Midday (10 am to 4 pm) at each route's busiest stop. Click a route to see it hour by hour.`;
     $('hwText').innerHTML = `A timetable promises a bus every few minutes, but riders feel the gaps they actually get. When gaps are uneven, ` +
-      `some students wait far longer than the timetable says and the next bus arrives full. Each row compares the simulation with the real ` +
+      `some students wait far longer than the timetable says, and students who planned around one bus miss their class. Each row compares the simulation with the real ` +
       `buses, logged every 30 seconds from the TripShot feed. On ${dayLabel(A.simDate)}, the day the simulation copies, ` +
       `<b>${inside} of ${counted}</b> routes fall inside the simulated range for this measure.`;
     drawHourly(A);
@@ -284,7 +287,8 @@
       if (sel >= 0 && !selPaths.length) text(el, W - Rp, p.y0 - 6, (p.key === 'real' ? D.realBuses : D.simBuses) < tsdBus ? 'this route used fewer buses' : 'not on the road in these hours', { 'text-anchor': 'end', class: 'tsd-note' });
     });
     $('tsdCap').textContent = `Each line is one bus on one trip round route ${tsdRoute}: up is further along the route, across is time. ` +
-      `${D.realBuses} real buses ran ${D.real.length} trips that day; the simulation used ${D.simBuses} buses for ${D.sim.length}.`;
+      `${D.realBuses} different real buses ran ${D.real.length} trips that day; the timetable splits ${D.sim.length} simulated trips into ${D.simBuses} blocks. ` +
+      `A block is a piece of a day's work, not a bus (one bus can run several), so compare the most buses on the road at once, which matches the real buses route by route.`;
     if (scrollAgain) { scrollAgain = false; requestAnimationFrame(() => toChart(false)); }
     $('tsdText').textContent = 'Each line is one bus. Lines bunched together are buses running in a pack; a flat stretch is a bus waiting at a stop.';
   }

@@ -71,7 +71,7 @@
     const busesThen = S.onRoad10[peakIdx];
     $('bellsText').textContent = `Rutgers classes start at set times. ${Math.round(100 * inTop / total)}% of the ${fmt(total)} classes our students attend today start at one of 7 times, ` +
       `such as ${top.slice(0, 3).map(x => clock(x[0] * 60)).join(', ')}. In the 10 minutes before ${clock(peakT + 600)}, ${fmt(c.starts10[peakIdx])} students have a class starting, while ` +
-      `${busesThen} buses are on the road. The bus supply is nearly flat; the demand comes in spikes. That mismatch is what the simulation is about.`;
+      `${busesThen} buses are on the road. The bus supply is nearly flat; the demand comes in spikes. These counts are every student; only about a quarter of them ride the bus.`;
     const camp = Object.entries(c.byCampus).sort((a, b) => b[1] - a[1]);
     const hubs = S.meta.stats.hub_campus_counts;
     $('campusText').textContent = `${camp[0][0]} hosts the most student class visits today (${fmt(camp[0][1])}), then ${camp[1][0]} and ${camp[2][0]}. ` +
@@ -133,7 +133,7 @@
   function drawCard() {
     const r = routeByName[selected], sim = simR(selected);
     const facts = [
-      [r.trips, 'trips'], [r.vehicles, 'buses'], [r.peakHeadwayMin, 'min between buses, midday'],
+      [r.trips, 'trips'], [r.peakBuses, 'buses on the road at the busiest time'], [r.peakHeadwayMin, 'min between buses, midday'],
       [r.loopMin, 'min to go round'], [clock(r.first) + '–' + clock(r.last), 'service'],
     ];
     if (sim) facts.push([fmt(sim.boardings), 'simulated boardings'], [fmt(sim.passups), 'times someone was left behind']);
@@ -257,7 +257,7 @@
       ['route', 'Route', r => NAMES[r.route], 'txt'],
       ['about', 'Links', r => ABOUT[r.route] || '', 'txt'],
       ['trips', 'Trips', r => r.trips],
-      ['vehicles', 'Buses', r => r.vehicles],
+      ['peakBuses', 'Buses at the peak', r => r.peakBuses],
       ['peakHeadwayMin', 'Midday, every (min)', r => r.peakHeadwayMin],
       ['loopMin', 'Round trip (min)', r => r.loopMin],
       ['first', 'First', r => r.first, '', clock],

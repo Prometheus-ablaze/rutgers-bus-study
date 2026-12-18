@@ -51,6 +51,8 @@ Python uses the project venv: `.venv/Scripts/python` on Windows (`pip install -r
 | Get the raw data | follow [engine/docs/guides/download_raw_data.md](engine/docs/guides/download_raw_data.md) |
 | Build the engine bundle (network + synthetic students) | `.venv/Scripts/python engine/build/build_data.py` (exam day: `--finals 2026-12-15`) |
 | Run scenarios | `node engine/analysis/run.js baseline rex_more`, or `--all` |
+| Many-seed ranges for the site (every scenario and the arrival-margin sweep; resumable; the exam day only with `--only finals`) | `node engine/analysis/run_batch.js --seeds 20` (~25 min on 7 workers), before `make_story.js` and `make_finals.js` |
+| Fit the share of students who ride (`busUserShare`) to real crowding | `.venv/Scripts/python engine/analysis/real_occupancy.py`, then `node engine/analysis/calibrate_bus_share.js` (writes `runs/calibration/bus_share.json`; put the fitted value in `engine/core/engine.js` DEFAULTS) |
 | Rebuild the site's data after a run | `node engine/build/make_story.js`, `node engine/build/make_schedule.js`, `node engine/build/make_finals.js`, `.venv/Scripts/python engine/build/make_geo.py` |
 | Real vs simulated | `.venv/Scripts/python engine/analysis/compare_rt.py` |
 | Real stop-to-stop running times (and measured `runTime` variation) | `.venv/Scripts/python engine/analysis/rt_segments.py` |

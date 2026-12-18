@@ -3,11 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Racing the clock to class · RU buses</title>
+<title>The rush to class · RU buses</title>
+<meta name="description" content="A simulation of the Rutgers–New Brunswick buses on a class day: 1,400 bus trips and every student's trips to class, fitted to live bus data. Why trips to class run late, and what would help.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rutgers-bus-study.vercel.app/">
+<meta property="og:title" content="The rush to class: simulating the Rutgers buses">
+<meta property="og:description" content="One class day of Rutgers–New Brunswick buses, simulated and checked against live bus data. Why trips to class run late, and what would help.">
+<meta property="og:image" content="https://rutgers-bus-study.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="story.css?v=20261217k">
+<link rel="stylesheet" href="story.css?v=20261218a">
 </head>
 <body>
 
@@ -33,6 +42,9 @@
   <symbol id="i-headway" viewBox="0 0 24 24"><path d="M2 12h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><g fill="currentColor"><rect x="3" y="8.5" width="4" height="7" rx="1.2"/><rect x="8" y="8.5" width="4" height="7" rx="1.2"/><rect x="17" y="8.5" width="4" height="7" rx="1.2"/></g></symbol>
   <symbol id="i-tsd" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20L7 13L9 13L12 4"/><path d="M11 20L15 12L17 12L20 4"/></g></symbol>
   <symbol id="i-fix" viewBox="0 0 24 24"><path d="M14.5 4.2a5 5 0 0 0-5.9 6.6L3.5 15.9a2.1 2.1 0 0 0 3 3l5.1-5.1a5 5 0 0 0 6.6-5.9l-3 3-2.6-.6-.6-2.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sim" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/><g fill="currentColor"><circle cx="8.5" cy="8.5" r="1.7"/><circle cx="15.5" cy="15.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/></g></symbol>
+  <symbol id="i-leave" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4H6.5v16H13"/><path d="M10 12h10M16.5 8.5L20 12l-3.5 3.5"/></g></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-4l2.2-5h11.6L20 12v4z"/><path d="M4 12h16"/></g><g fill="currentColor"><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/></g></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
 </svg>
@@ -49,22 +61,25 @@
   </div>
 
   <div class="hero-text">
-    <h1>Racing the clock to class</h1>
+    <h1>The rush to class</h1>
+    <p class="hero-sub">Rutgers–New Brunswick buses on one Wednesday, simulated and checked against live bus data</p>
+    <p class="sim-badge" id="simBadge" tabindex="0"><svg class="ico" aria-hidden="true"><use href="#i-sim"/></svg>Simulated</p>
     <div class="clock" aria-live="off"><span id="clock">6:00</span><span id="ampm">am</span></div>
     <dl class="tally">
       <div class="ontime"><dt><svg class="ico" aria-hidden="true"><use href="#i-ontime"/></svg>on time</dt><dd id="nOn">0</dd></div>
       <div class="late"><dt><svg class="ico" aria-hidden="true"><use href="#i-late"/></svg>late</dt><dd id="nLate">0</dd></div>
     </dl>
-    <p class="tally-note">students reaching class so far</p>
+    <p class="tally-note">trips to class so far, by students who walk or ride</p>
     <p class="source" id="replaySource" hidden></p>
     <a class="btn primary cta" id="open3d" href="ops/index.html" title="Every bus, the timeline and camera views"><svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg>Open the 3D view</a>
+    <a class="hero-link" href="#why">Why trips are late →</a>
   </div>
 
   <div class="player">
     <button id="play" class="btn icon" aria-label="Play"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg></button>
     <div class="speed" role="group" aria-label="Playback speed">
       <button class="chip" data-speed="0.0015" aria-pressed="false" aria-label="Real-time speed" title="One simulated second per second">Real-time</button>
-      <button class="chip" data-speed="0.03" aria-pressed="true" aria-label="20 times real time" title="20 simulated seconds per second">2×</button>
+      <button class="chip" data-speed="0.03" aria-pressed="true" aria-label="20 times real time" title="20 simulated seconds per second">20×</button>
       <button class="chip" data-speed="0.15" aria-pressed="false" aria-label="100 times real time" title="100 simulated seconds per second">Fast</button>
     </div>
     <div class="scrub">
@@ -86,6 +101,8 @@
       <button role="tab" id="tab-rush" aria-controls="an-rush" data-sub="rush"><span class="stop"><svg class="ico" aria-hidden="true"><use href="#i-rush"/></svg></span><span class="lbl">The rush</span></button>
       <button role="tab" id="tab-full" aria-controls="an-full" data-sub="full"><span class="stop"><svg class="ico" aria-hidden="true"><use href="#i-fullbus"/></svg></span><span class="lbl">Full buses</span></button>
       <button role="tab" id="tab-made" aria-controls="an-made" data-sub="made"><span class="stop"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg></span><span class="lbl">Where the minutes go</span></button>
+      <button role="tab" id="tab-rides" aria-controls="an-rides" data-sub="rides"><span class="stop"><svg class="ico" aria-hidden="true"><use href="#i-car"/></svg></span><span class="lbl">Who rides</span></button>
+      <button role="tab" id="tab-leave" aria-controls="an-leave" data-sub="leave"><span class="stop"><svg class="ico" aria-hidden="true"><use href="#i-leave"/></svg></span><span class="lbl">Leaving home</span></button>
       <button role="tab" id="tab-headway" aria-controls="an-headway" data-sub="headway"><span class="stop"><svg class="ico" aria-hidden="true"><use href="#i-headway"/></svg></span><span class="lbl">Headway variation</span></button>
       <button role="tab" id="tab-tsd" aria-controls="an-tsd" data-sub="tsd"><span class="stop"><svg class="ico" aria-hidden="true"><use href="#i-tsd"/></svg></span><span class="lbl">Time–distance</span></button>
       <button role="tab" id="tab-fixes" aria-controls="an-fixes" data-sub="fixes"><span class="stop"><svg class="ico" aria-hidden="true"><use href="#i-fix"/></svg></span><span class="lbl">Fixes</span></button>
@@ -116,8 +133,33 @@
         <button class="btn watch" type="button" data-moment="fullbus"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>Watch a full bus</button>
       </div>
       <div class="made-charts">
+        <figure><svg id="chartKind" class="chart"></svg><figcaption>Share of trips to class that arrive late: the first trip from home, and trips between classes. Bars: the middle simulated day; whiskers: the middle 90% of simulated days</figcaption></figure>
         <figure><svg id="chartMade" class="chart"></svg><figcaption>Average minutes late, for students who arrive late</figcaption></figure>
         <figure><svg id="chartSeg" class="chart"></svg><figcaption>Share of class trips that arrive late, by kind of trip</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="panel chapter" id="an-rides" role="tabpanel" aria-labelledby="tab-rides" hidden>
+      <div class="prose">
+        <h2>Who rides the bus</h2>
+        <p id="ridesText"></p>
+        <h3>What has been checked against the real buses</h3>
+        <table class="data checks" id="checksTable"></table>
+      </div>
+      <div class="made-charts">
+        <figure><svg id="chartFull" class="chart"></svg><figcaption>Share of bus time spent full, hour by hour. Dark line: real buses (TripShot, Mon 7 and Wed 9 Dec, the days with the simulated bell schedule; dashed: Tue 8 and Thu 10). Orange: the model with the fitted share of students on foot or bus; band, the middle 90% of simulated days</figcaption></figure>
+        <figure><svg id="chartRides" class="chart"></svg><figcaption>Share of trips to class that arrive late, as the share of students on foot or bus changes. Lines: the middle simulated day; bands: the middle 90%</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="panel chapter" id="an-leave" role="tabpanel" aria-labelledby="tab-leave" hidden>
+      <div class="prose">
+        <h2>How early students leave</h2>
+        <p id="leaveText"></p>
+      </div>
+      <div class="made-charts">
+        <figure><svg id="chartLeave" class="chart"></svg><figcaption>Share of trips to class that arrive late, as the average margin changes. Lines: the middle simulated day; bands: the middle 90%. Open circle: everyone exactly 5 minutes early</figcaption></figure>
+        <figure><svg id="chartBuf" class="chart"></svg><figcaption>Share late in the model as it stands, by how early each student aims to arrive</figcaption></figure>
       </div>
     </section>
 
@@ -157,13 +199,13 @@
           <h2>What would get more students on time?</h2>
           <p id="fixesText"></p>
         </div>
-        <figure class="wide"><svg id="chartFixes" class="chart"></svg><div class="tip" id="fixTip" hidden></div><figcaption>Extra class trips on time against today's timetable, each change run through the same simulated day.</figcaption></figure>
+        <figure class="wide"><svg id="chartFixes" class="chart"></svg><div class="tip" id="fixTip" hidden></div><figcaption>Extra class trips on time against today's timetable. Each change ran on the same simulated days as the timetable: bars are the middle day, whiskers the middle 90%; grey means the range crosses zero.</figcaption></figure>
       </div>
 
       <section class="lab" id="lab">
         <div class="prose">
           <h2>Try your own fix</h2>
-          <p>Change the network or its rules and rerun the whole day. A run takes 20 seconds to a minute, depending on your computer.</p>
+          <p>Change the network or its rules and rerun the whole day. A run takes a few seconds.</p>
         </div>
         <form id="labForm" class="lab-grid">
           <fieldset>
@@ -191,8 +233,11 @@
             <legend>Students</legend>
             <label>Extra minutes between classes <output id="passOut">0</output>
               <input type="range" id="pass" min="0" max="15" step="5" value="0"></label>
-            <label>Classes attended <output id="attOut">100%</output>
-              <input type="range" id="att" min="60" max="100" step="5" value="100"></label>
+            <label>Students who use the buses <output id="busOut">100%</output>
+              <input type="range" id="bus" min="10" max="100" step="5" value="25" aria-describedby="busHint"></label>
+            <p class="note" id="busHint">The rest drive and park near their classes, so they leave the buses alone. 25% is the share that makes the simulated buses as full as the real ones; 100% is every student on foot or bus.</p>
+            <label>Classes attended <output id="attOut">80%</output>
+              <input type="range" id="att" min="60" max="100" step="5" value="80"></label>
           </fieldset>
           <div class="lab-actions">
             <button type="submit" class="btn primary" id="runBtn">Run this day</button>
@@ -203,6 +248,7 @@
         <div id="labResult" class="lab-result" hidden>
           <h3>Your day compared with today's timetable</h3>
           <div class="deltas" id="deltas"></div>
+          <p class="note" id="labNoise"></p>
           <button class="btn" id="replayBtn">Replay your day in 3D</button>
         </div>
       </section>
@@ -268,7 +314,7 @@
         </svg>
         <b>The timetable</b><span class="card-sub">Every route, stop and departure</span>
       </a>
-      <a class="card" href="#finals">
+      <a class="card" href="#finals" hidden>
         <svg class="card-art" viewBox="0 0 240 140" aria-hidden="true">
           <!-- a calendar page on exam day, and a pencil -->
           <rect x="62" y="22" width="104" height="104" rx="10" fill="#fff" stroke="#172033" stroke-width="3"/>
@@ -285,7 +331,7 @@
         </svg>
         <b>An exam day</b><span class="card-sub">The buses on a finals day</span>
       </a>
-      <a class="card" href="#built">
+      <a class="card" href="#built" hidden>
         <svg class="card-art" viewBox="0 0 240 140" aria-hidden="true">
           <!-- three data sources feed the engine, which drives the map on screen -->
           <g stroke="#172033" stroke-width="3" stroke-linejoin="round">
@@ -360,7 +406,7 @@
     <section class="block" id="sched-table">
       <div class="prose">
         <h2>Every route in one table</h2>
-        <p>Timetable columns come straight from the GTFS. The last three come from the simulated day, so they depend on the model. Click a heading to sort.</p>
+        <p>Timetable columns come straight from the GTFS. The last three come from one simulated day, so they depend on the model and shift a little from one simulated day to the next. Click a heading to sort.</p>
       </div>
       <div class="table-wrap wide"><table class="data" id="routeTable"></table></div>
     </section>
@@ -372,7 +418,8 @@
 <div class="view" id="view-finals" hidden>
   <div class="page">
     <header class="page-head">
-      <p class="kicker">Finals week · draft</p>
+      <p class="kicker">Finals week · not yet updated</p>
+      <p class="note">This exam day was simulated before the model was fitted to how full the real buses are, so it assumes every student rides or walks and its crowding is too high. It will be rerun with the fitted share.</p>
       <h1>An exam day, simulated, then checked against the real buses</h1>
       <p class="lede" id="finLede"></p>
       <dl class="kpis" id="finKpis"></dl>
@@ -463,7 +510,7 @@
       <div class="prose">
         <p class="step">What's measured and what's assumed</p>
         <h2>The numbers behind the model</h2>
-        <p>Each setting is either taken from a source or marked as an assumption. The real bus positions now being logged will replace the running-time assumptions.</p>
+        <p>Each setting is either taken from a source, fitted to real data, or marked as an assumption.</p>
       </div>
       <div class="table-wrap wide"><table class="data" id="paramTable"></table></div>
     </section>
@@ -472,22 +519,24 @@
       <div class="prose">
         <p class="step">Where the data comes from</p>
         <h2>How this was made</h2>
-        <p>The buses follow every weekday trip in the TripShot timetable for 9 December 2026. Students are synthetic but built from real data. Each belongs to a school in proportion to Rutgers' Fall 2023 headcounts, has a major and a class year, and takes real Fall 2026 sections from the Schedule of Classes. Their sections fit their major, year and section restrictions, and WebReg's rule of 30–40 minutes between classes on different campuses. They live in a real residence hall (more often on the campus where their classes are), an off-campus block or a commuter lot. Students attend 80% of their classes, and another 10% of riders are people not going to class: dining, library, faculty and staff. Buses fill up at 70 riders, slow down as people board, and vary in running time. The assumptions are listed in the README.</p>
+        <p>The buses follow every weekday trip in the TripShot timetable for 9 December 2026. Students are synthetic but built from real data. Each belongs to a school in proportion to Rutgers' Fall 2023 headcounts, has a major and a class year, and takes real Fall 2026 sections from the Schedule of Classes. Their sections fit their major, year and section restrictions, and WebReg's rule of 30–40 minutes between classes on different campuses. They live in a real residence hall (more often on the campus where their classes are), an off-campus block or a commuter lot. Most students drive: only 25% walk and ride, the share that makes the simulated buses as full as the real ones. Students attend 80% of their classes, and riders not going to class (dining, library, faculty and staff) add about 40% to the riding students' trips. Buses fill up at 70 riders, slow down as people board, and vary in running time as much as the real buses do. Every assumption is in the table above.</p>
         <p><a href="runner.html">Plain runner with every scenario and table</a></p>
       </div>
     </section>
   </div>
 </div>
 
-<script src="data/story_data.js?v=20261216a"></script>
-<script src="data/schedule_data.js?v=20261216a"></script>
+<footer class="site-foot">© 2026 Amlan Parhi. All rights reserved.</footer>
+
+<script src="data/story_data.js?v=20261218a"></script>
+<script src="data/schedule_data.js?v=20261218a"></script>
 <script src="data/finals_data.js?v=20261216a"></script>
-<script src="data/compare_data.js?v=20261216a"></script>
-<script src="story.js?v=20261217e"></script>
-<script src="analysis.js?v=20261217a"></script>
-<script src="tabs.js?v=20261217b"></script>
-<script src="schedule.js?v=20261217a"></script>
-<script src="model.js?v=20261217b"></script>
+<script src="data/compare_data.js?v=20261218a"></script>
+<script src="story.js?v=20261218a"></script>
+<script src="analysis.js?v=20261218b"></script>
+<script src="tabs.js?v=20261218a"></script>
+<script src="schedule.js?v=20261218a"></script>
+<script src="model.js?v=20261218a"></script>
 <script src="finals.js?v=20261209d"></script>
 </body>
 </html>

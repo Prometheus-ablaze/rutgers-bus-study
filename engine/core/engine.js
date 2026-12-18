@@ -73,7 +73,18 @@
         livingston_lot: 0.15,    //   drive to Livingston commuter lots (Jersey Mike's Arena)
       },
       maxHomeWalkM: 1600,        // off-campus housing cells farther than this from any stop are not used
-      arriveBufferMin: 5,        // ASSUMPTION: students aim to arrive this early for class
+      busUserShare: 0.25,        // CALIBRATED (17 Dec 2026, engine/analysis/calibrate_bus_share.js): share of students who get
+                                 //   around campus on foot and by bus. The rest drive (their own car, parked near their classes)
+                                 //   and never touch the buses, so they are left out of every figure. 0.25 makes the share of
+                                 //   bus-time spent full, hour by hour, match TripShot's occupancy_status on Mon 7 and Wed 9 Dec
+                                 //   (2.7% full at 3 pm vs 3.0% real); 0.20-0.30 fit almost as well. An effective value: it also
+                                 //   absorbs demand that is too peaky and TripShot's unpublished FULL rule. 1 = every student rides
+                                 //   or walks (the model before Dec 2026)
+      arriveBufferMin: 5,        // ASSUMPTION: on average students aim to arrive this early for class
+      arriveBufferCV: 0.8,       // ASSUMPTION: students differ: each has a personal margin drawn from a lognormal with the mean
+                                 //   above and this coefficient of variation (0.8: median ~3.9 min, 1 in 10 aim 10+ min early).
+                                 //   0 = everyone uses exactly arriveBufferMin (the model before Dec 2026)
+      arriveBufferMaxMin: 30,    // cap on a personal margin
       egressMaxMin: 3,           // ASSUMPTION: 0-3 min to leave the classroom after class ends
       longGapHomeMin: 120,       // ASSUMPTION: residents with a gap >= this go home between classes
       classShiftMin: 0,          // shift every class start and end (scenario lever)
@@ -343,7 +354,11 @@
       const depsAt = {};
       ts.forEach(t => t.stops.forEach((st, k) => { if (k < t.stops.length - 1) (depsAt[st] = depsAt[st] || []).push(t.dep[k]); }));
       for (const k of Object.keys(depsAt)) depsAt[k].sort((a, b) => a - b);
-      R[route] = { pattern, loop, ride, hw, BIN, depsAt };
+      // the same rides as an adjacency list per boarding stop, in ascending stop order (what shortestFrom scans)
+      const adj = {};
+      for (const [k, r] of Object.entries(ride)) { const [u, v] = k.split('>').map(Number); (adj[u] = adj[u] || []).push([v, r]); }
+      for (const u of Object.keys(adj)) adj[u].sort((a, b) => a[0] - b[0]);
+      R[route] = { pattern, loop, ride, adj, hw, BIN, depsAt };
     }
     return R;
   }
@@ -364,9 +379,10 @@
         // wait = time to the next scheduled departure of this route here (what the TripShot app shows)
         let lo = 0, hi = dl.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (dl[mid] < tt) lo = mid + 1; else hi = mid; }
         if (lo >= dl.length) continue;
-        const wait = dl[lo] - tt;
-        for (let v = 0; v < n; v++) {
-          const r = m.ride[u + '>' + v]; if (r === undefined) continue;
+        const wait = dl[lo] - tt, adj = m.adj[u];
+        if (!adj) continue;
+        for (let x = 0; x < adj.length; x++) {
+          const v = adj[x][0], r = adj[x][1];
           const c = D[u] + wait + r + (u === origin ? 0 : cfg.choice.transferPenaltySec);
           if (c < D[v]) { D[v] = c; prev[v] = { from: u, route, ride: r }; }
         }
@@ -376,7 +392,11 @@
   }
 
   // ------------------------------------------------------------------ demand: homes and day plans
-  function buildPeople(data, net, cfg, rng) {
+  /* Every random draw about a student comes from a stream keyed by (seed, student, copy, purpose), not from one shared
+   * sequence. So two scenarios with the same seed give each student the same home, the same attended classes and the
+   * same personal margin, even when a scenario changes how many draws an earlier student needs (common random numbers). */
+  function buildPeople(data, net, cfg) {
+    const seed = cfg.seed;
     const P = [];
     const demandStops = net.stops.filter(s => s.demand);
     const nearestStopM = (lat, lon) => Math.min(...demandStops.map(s => dist(lat, lon, s.lat, s.lon)));
@@ -391,30 +411,41 @@
     const mix = cfg.demand.offCampusMix, mixKeys = Object.keys(mix);
     const B = data.buildings;
     const xf = cfg.demand.classTransform;
+    const D = cfg.demand;
+    const bufMean = D.arriveBufferMin * 60, bufMax = D.arriveBufferMaxMin * 60;
+    let drivers = 0;
     for (let i = 0; i < students.length; i++) {
-      if (cfg.demand.scale < 1 && rng() > cfg.demand.scale) continue;
-      const copies = cfg.demand.scale > 1 ? Math.floor(cfg.demand.scale) + (rng() < cfg.demand.scale % 1 ? 1 : 0) : 1;
+      const pick = keyedRng(seed, 'scale', i);
+      if (D.scale < 1 && pick() > D.scale) continue;
+      const copies = D.scale > 1 ? Math.floor(D.scale) + (pick() < D.scale % 1 ? 1 : 0) : 1;
       for (let c = 0; c < copies; c++) {
         const [lvl, meets, hub] = students[i];
         if (!meets.length) continue;
+        // drivers: their own keyed draw, so changing the share never reshuffles anyone else's home, classes or margin
+        if (D.busUserShare < 1 && keyedRng(seed, 'car', i, c)() >= D.busUserShare) { drivers++; continue; }
+        const hr = keyedRng(seed, 'home', i, c), ar = keyedRng(seed, 'attend', i, c), br = keyedRng(seed, 'buffer', i, c);
         let home;
-        const resident = (!cfg.demand.residentsUndergradOnly || lvl === 0) && rng() < pRes;
-        if (resident) { const hw = cfg.demand.hubHousingWeight; const h = pickWeighted(rng, halls, x => x.floor_area * (hub && x.campus === hub ? hw : 1)); home = { lat: h.lat, lon: h.lon, kind: 'hall', campus: h.campus }; }
+        const resident = (!D.residentsUndergradOnly || lvl === 0) && hr() < pRes;
+        if (resident) { const hw = D.hubHousingWeight; const h = pickWeighted(hr, halls, x => x.floor_area * (hub && x.campus === hub ? hw : 1)); home = { lat: h.lat, lon: h.lon, kind: 'hall', campus: h.campus }; }
         else {
-          const k = pickWeighted(rng, mixKeys, x => mix[x]);
-          if (k === 'housing') { const h = pickWeighted(rng, cells, x => x.w); home = { lat: h.lat, lon: h.lon, kind: 'offcampus' }; }
+          const k = pickWeighted(hr, mixKeys, x => mix[x]);
+          if (k === 'housing') { const h = pickWeighted(hr, cells, x => x.w); home = { lat: h.lat, lon: h.lon, kind: 'offcampus' }; }
           else home = lots[k];
         }
-        const att = cfg.demand.attendance < 1 ? meets.filter(() => rng() < cfg.demand.attendance) : meets;
+        // one draw per meeting whatever the attendance, so a higher attendance keeps every class a lower one kept
+        const att = meets.filter(() => ar() < D.attendance);
         if (!att.length) continue;
+        // personal margin: how early this student aims to arrive (lognormal(mean, CV); the same draw at any mean)
+        const bufSec = Math.min(bufMax, Math.max(0, bufMean * lognormal(br, D.arriveBufferCV)));
         const cls = att.map(([s, e, b]) => {
           let st = s + cfg.demand.classShiftMin, en = e + cfg.demand.classShiftMin;
           if (xf) [st, en] = xf(st, en);
           return { start: st * 60, end: en * 60, lat: B[b].lat, lon: B[b].lon, campus: B[b].campus, b };
         });
-        P.push({ id: P.length, level: lvl, resident, home, cls });
+        P.push({ id: P.length, key: i + '.' + c, level: lvl, resident, home, cls, bufSec });
       }
     }
+    P.drivers = drivers;
     return P;
   }
 
@@ -432,10 +463,9 @@
 
   function simulate(data, cfg, dwellMap, calibrating) {
     const t0 = Date.now();
-    const rng = mulberry32(cfg.seed);
     const net = buildNetwork(data, cfg);
     const S = buildServiceModel(net);
-    const people = buildPeople(data, net, cfg, rng);
+    const people = buildPeople(data, net, cfg);
     const W = cfg.walk, walkSec = (a, b) => dist(a.lat, a.lon, b.lat, b.lon) * W.detour / W.speed;
     const demandStops = net.stops.filter(s => s.demand);
     const tripsByRoute = {};
@@ -454,9 +484,14 @@
     // ---------- route choice with cache
     const spCache = new Map();
     const sp = (o, t) => { const key = o * 200000 + Math.floor(t / 60); let v = spCache.get(key); if (!v) { v = shortestFrom(net, S, o, t, cfg); spCache.set(key, v); } return v; };
+    const accessCache = new Map();   // by place: the same home or building is looked up many times
     function accessStops(p) {
+      const key = p.lat + ',' + p.lon; let v = accessCache.get(key);
+      if (v) return v;
       const c = demandStops.map(s => ({ s: s.i, w: walkSec(p, s) })).sort((a, b) => a.w - b.w);
-      return c.filter((x, k) => k === 0 || x.w * W.speed / W.detour <= W.maxAccessM).slice(0, 4);
+      v = c.filter((x, k) => k === 0 || x.w * W.speed / W.detour <= W.maxAccessM).slice(0, 4);
+      accessCache.set(key, v);
+      return v;
     }
     function plan(from, to, t) {
       const walkOnly = walkSec(from, to);
@@ -496,6 +531,8 @@
       peopleLate: new Set(), maxLoadByTrip: {}, stopWait: net.stops.map(() => []), boardByHour: new Float64Array(30),
       headways: {}, otp: { early: 0, ontime: 0, late: 0 }, holdSec: 0, vehSec: 0, vehM: 0, passupByStopHour: {},
       leftBehind: new Set(), recorded: [], tlVeh: [], tlClass: {}, dwell: {}, lateBySeg: {}, devNonTp: { n: 0, early: 0, late: 0 },
+      lateByKind: Object.fromEntries(['fromHome', 'betweenClasses'].map(k => [k, { trips: 0, late: 0, busTrips: 0, minutesLate: 0 }])),
+      lateByBuffer: Object.fromEntries(['0-2', '2-5', '5-10', '10+'].map(k => [k, { trips: 0, late: 0, busTrips: 0, minutesLate: 0 }])),
     };
     const schedDwell = (route, stop) => dwellMap ? (dwellMap[route + '|' + stop] || 0) : (typeof cfg.dwell.schedDwellSec === 'number' ? cfg.dwell.schedDwellSec : 0);
     const RS = r => (stats.byRoute[r] = stats.byRoute[r] || { boardings: 0, passups: 0, maxLoad: 0, loadSecSum: 0, capSecSum: 0, peakLoadFactor: 0 });
@@ -504,8 +541,9 @@
     const studentDeparts = [];
     function schedulePerson(p) {
       const cls = p.cls;
-      const egress = () => rng() * cfg.demand.egressMaxMin * 60;
-      const buf = cfg.demand.arriveBufferMin * 60;
+      const er = keyedRng(cfg.seed, 'egress', p.key);
+      const egress = () => er() * cfg.demand.egressMaxMin * 60;
+      const buf = p.bufSec;
       const go = (from, to, target, earliest) => {
         // depart so that the expected arrival is target - buffer; never before `earliest`
         let dep = earliest;
@@ -568,9 +606,12 @@
         const late = (tArr - tr.target) / 60;
         const seg = tr.kind === 'fromHome' ? 'from home' : `${tr.cross ? 'other campus' : 'same campus'}, gap ${tr.gapMin <= 35 ? '<=35' : tr.gapMin <= 60 ? '36-60' : '>60'} min`;
         const L = stats.lateBySeg[seg] = stats.lateBySeg[seg] || { trips: 0, late: 0, busTrips: 0, minutesLate: 0 };
-        L.trips++; if (tr.plan.mode === 'bus') L.busTrips++;
+        const bm = tr.p.bufSec / 60;
+        const K = stats.lateByKind[tr.kind === 'fromHome' ? 'fromHome' : 'betweenClasses'];
+        const Bb = stats.lateByBuffer[bm < 2 ? '0-2' : bm < 5 ? '2-5' : bm < 10 ? '5-10' : '10+'];
+        L.trips++; K.trips++; Bb.trips++; if (tr.plan.mode === 'bus') { L.busTrips++; K.busTrips++; Bb.busTrips++; }
         if (cfg.record.timeline) { const b = Math.floor(tArr / 300); (stats.tlClass[b] = stats.tlClass[b] || [0, 0])[late > 0 ? 1 : 0]++; }
-        if (late > 0) { stats.lateTrips++; stats.lateMin.push(late); stats.peopleLate.add(tr.p.id); L.late++; L.minutesLate += late; }
+        if (late > 0) { stats.lateTrips++; stats.lateMin.push(late); stats.peopleLate.add(tr.p.id); for (const x of [L, K, Bb]) { x.late++; x.minutesLate += late; } }
       }
       if (cfg.record.trips) stats.recorded.push({ person: tr.p.id, t0: tr.t0, t1: tArr, mode: tr.plan.mode, wait: tr.wait, ivt: tr.ivt,
         legs: tr.plan.legs ? tr.plan.legs.map(l => [...l.routes].join('/')) : [], target: tr.target, passups: tr.passups });
@@ -686,10 +727,13 @@
     people.forEach(schedulePerson);
     // Riders not going to class (dining, library, gym, faculty and staff): copies of student trips at a
     // random time within +-45 min, so they follow where and roughly when students travel but are spread out.
-    const nOther = Math.round(cfg.demand.otherRiders * studentDeparts.length);
+    // Their number is set by the whole student body, not by bus users: staff, dining and library trips do not vanish
+    // because some students drive to class (dividing by busUserShare puts back what the drivers' trips would have given).
+    const nOther = Math.round(cfg.demand.otherRiders * studentDeparts.length / Math.max(0.01, cfg.demand.busUserShare));
     for (let k = 0; k < nOther; k++) {
-      const [t, from, to] = studentDeparts[Math.floor(rng() * studentDeparts.length)];
-      H.push({ t: Math.max(cfg.day.start, t + (rng() - 0.5) * 5400), type: 'depart', p: { id: -1 }, from, to, target: null, kind: 'other' });
+      const or = keyedRng(cfg.seed, 'other', k);
+      const [t, from, to] = studentDeparts[Math.floor(or() * studentDeparts.length)];
+      H.push({ t: Math.max(cfg.day.start, t + (or() - 0.5) * 5400), type: 'depart', p: { id: -1 }, from, to, target: null, kind: 'other' });
     }
     stats.otherTrips = nOther;
     let events = 0;
@@ -739,11 +783,12 @@
       .filter(x => x.boardings).sort((a, b) => b.boardings - a.boardings);
     const peakVeh = (() => { let m = 0; for (let t = 6 * 3600; t < 26 * 3600; t += 300) { let c = 0; for (const v of veh) { if (v.ev[0].schedDep <= t && (v.done || v.ev[v.ev.length - 1].schedArr) >= t) c++; } m = Math.max(m, c); } return m; })();
     const W = st.waitSec;
+    const segSummary = v => ({ trips: v.trips, busShare: r3(v.busTrips / Math.max(1, v.trips)), lateTrips: v.late, lateShare: r3(v.late / Math.max(1, v.trips)), meanLateMin: r1(v.minutesLate / Math.max(1, v.late)) });
     return {
       config: cfg,
       run: { simulatedMs: info.ms, events: info.events, people: people.length, strandedAtEnd: info.stranded },
       demand: {
-        studentsWithClasses: people.length, residents: people.filter(p => p.resident).length,
+        studentsWithClasses: people.length, studentsDriving: people.drivers || 0, busUserShare: cfg.demand.busUserShare, residents: people.filter(p => p.resident).length,
         trips: st.tripsTotal, otherRiderTrips: st.otherTrips || 0, walkTrips: st.walkTrips, busTrips: st.busTrips, busShare: r3(st.busTrips / Math.max(1, st.tripsTotal)),
         transfers: st.transfers,
       },
@@ -757,7 +802,11 @@
         tripsToClass: st.classTrips, lateTrips: st.lateTrips, lateShare: r3(st.lateTrips / Math.max(1, st.classTrips)),
         meanLatenessMin: r1(mean(st.lateMin)), p90LatenessMin: r1(pct(st.lateMin, 0.9)),
         studentsLateAtLeastOnce: st.peopleLate.size, studentsLateShare: r3(st.peopleLate.size / Math.max(1, people.length)),
-        bySegment: Object.fromEntries(Object.entries(st.lateBySeg).sort().map(([k, v]) => [k, { trips: v.trips, busShare: r3(v.busTrips / v.trips), lateShare: r3(v.late / v.trips), meanLateMin: r1(v.minutesLate / Math.max(1, v.late)) }])),
+        bySegment: Object.fromEntries(Object.entries(st.lateBySeg).sort().map(([k, v]) => [k, segSummary(v)])),
+        // the two kinds of trip, reported apart: the first trip of the day (or after going home) and the hop between classes
+        byKind: Object.fromEntries(Object.entries(st.lateByKind).map(([k, v]) => [k, segSummary(v)])),
+        // by the student's personal margin (minutes they aim to arrive early)
+        byBufferMin: Object.fromEntries(Object.entries(st.lateByBuffer).map(([k, v]) => [k, segSummary(v)])),
       },
       service: {
         vehiclesUsed: veh.length, peakVehicles: peakVeh, vehicleHours: r1(st.vehSec / 3600), vehicleKmApprox: Math.round(st.vehM / 1000),
